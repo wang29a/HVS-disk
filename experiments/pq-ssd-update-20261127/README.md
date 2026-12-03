@@ -360,20 +360,526 @@ C4. 通过质量检查的方式，在 200 万规模上跑 ACTIVE 插入 1% × 3 
 
 收到的消息在 1.5 的“峰值”处截断。第 2 项和 1.5 其余原文待用户补发。
 
-## Laion 200 万正式实验构建与复现
+## 正式矩阵开跑前的修改（2026-11-30）
 
-实验代码从仓库根目录构建。需要 Linux x86-64、AVX-512、GCC 11、CMake、OpenMP、OpenBLAS、libaio 和 jemalloc 的开发文件。非系统安装的 OpenBLAS 用 `OPENBLAS_ROOT` 指向同时含有 `include` 和 `lib` 的安装前缀。构建脚本只编译上游静态库和本实验的 `paper-driver`。`BUILD_JOBS` 默认为 4。
+1. 通用工程补给基线：G1、G2 也使用规划并行扫描（`--repair-parallel-plan`，仅 G1 有扫描）和批量写回（插入 `--insert-batch-writes`，删除 `--repair-batch-writes`）。G1 删除时被删节点邻居行的读取（`consolidate` 里 `deleted_neighbors` 的循环）改为分批并行读。删除两项写回改回逐页串行的消融，剩六项消融。
+2. G3 删除不再定期重排 PQ 文件。插入每 5 批重排并刷新。
+3. 周期刷新和显式刷新对 `refresh_backlinks` 传入的 `force_active` 均取 `options_.acar_angle != 0`，使 G4 的 DEG 路径按 DEG 规则刷新。
+4. node3 原版 ACTIVE 源码核对：`/mnt/nvme3/linsy/EPDG/DEG/src/component_update.cpp` 的 SHA256 为 `ecc3a8dfd67c6a9df60497dc6f700c5b2aa3fffd59bf70a236260481e1373b55`。`Delete_multirepair_pf` 的重度修复在第 2161–2162 行添加候选后检查 `tempres.size() >= index->ef_construction_ * 1.5`。该 `break` 只结束当前邻居的内层循环，外层仍访问后续邻居，候选总数可能超过阈值。移植版保留该行为。
+5. 新配置重新运行小规模门槛。旧队列完成当前组后停止，保留记录。新版在独立结果目录从 G1 插入开始，旧结果不混入新版矩阵。
+6. 正式报告注明三组删除均关闭入度保护，新增零入度仍逐批审计。G3 插入第 5、10 批的 PQ 重排计入吞吐，区间刷新计入批次更新时间。
 
-```bash
-experiments/pq-ssd-update-20261127/build_paper_driver.sh build/pq-ssd-paper
-```
+## 删除第九轮：中/重度修复的 PQ 读开销（2026-11-30）
 
-正式 runner 需要 Python 3 和 NumPy。命令签名如下，先用新的输出目录执行 `preflight`，通过后以相同路径运行 `formal`。重跑时复用原输出目录和同一个已校验的执行器。
+先核实 r2 三组删除 10 批的 PQ、坐标、拓扑读页和设备读次数。按修复档位汇总每节点 PQ 页。报告 G1 删除 α=0.9 在调参集和报告集最大已测 L 处的召回。报告集实测区间未夹住 95% 时，沿冻结 L 网格补测至多 L=4096，与 G2、G3 同批上盘后配对三轮。
 
-```text
-python3 experiments/pq-ssd-update-20261127/run_laion2m_paper.py {preflight,formal} OUTPUT INPUTS EXPERIMENT LOCK STAGE DRIVER ABLATIONS_ARCHIVE
-```
+小规模方案筛选用 Laion 200 万图、冻结删除轨迹前 2,000 个 ID、8 线程、NVMe3 O_DIRECT。复测 G1 和 r2 配置的 G3 同前缀作为对照，每格一轮。中、重度修复用 A（PQ 打分前最多 80 个新扩展候选，按父邻居 Pareto 层顺序、同层沿现有顺序保留）、B（只扩被删出邻居的存活出邻居，规划共享这些行）和 C（A+B）。B、C 保留原有存活出入邻居，用 K=40 预筛新增候选。
 
-`INPUTS` 包含冻结更新轨迹及 `measurements/pq-update-round5-20261129/inputs.json`，共享坐标文件 `shared/xy.pages`，逐批 `ground-truth/` 和末图 `tune-truth/`。`EXPERIMENT` 提供 `delete-gate-aligned/` 预检夹具。`STAGE` 是 NVMe3 工作目录，`LOCK` 是同盘实验共用的队列锁路径。主对照末图、逐批结果和报告写入 `OUTPUT`，消融末图写入 `ABLATIONS_ARCHIVE`。runner 保留 node3 的 NUMA 与设备配置，迁移到其他机器时需先核对绑定与盘位。
+每格报告点/秒、三档每修复节点的坐标/PQ/拓扑页、设备读次数、新增零入度、不可达存活点和 α=0.5、L=100 的 ID Recall@10。两个结构指标均不高于同前缀 G3 的 1.1 倍，召回绝对差不超过 0.2 个百分点。通过且吞吐超过同前缀 G1 的方案再跑 1% × 2 批确认，完成后停下汇报。
 
-正式矩阵包含 G1（DEG / 邻居重连）、G2（ACTIVE 直接移植）、G3（ACTIVE 与磁盘设计）的插入与删除，以及八项消融。run 完成后自动调用 `report_laion2m_paper.py` 生成报告，也可对现有输出目录单独调用该脚本。绘图部分使用 `plot_laion2m_paper.R`，需要 Rscript。
+## 删除第十轮：B 方案进入正式矩阵（2026-11-30）
+
+B 的中度和重度修复使用同一候选来源、扩展范围和预算。两档均保留原有存活出入邻居，只从被删出邻居的存活出邻居扩展，对新增候选做 K=40 有限预筛。轻度只保留原有候选。R=40 时，有入边且存活出度至少 26 为轻度，有入边且存活出度 20–25 为中度，其他为重度。现有分档只需要入边是否存在。取消入邻居候选和入邻居表的消融用现有入度账本维持同一分档，用并行拓扑扫描识别受影响节点，沿用 ACAR 和 B 的候选扩展。
+
+1. 新 G3 删除用 B、有限预筛 K=40、入口评分复用、批量写回，PQ 保持初始 BFS 排布，200 万图删除 1% × 10 批。冻结轨迹、设备和线程设置沿用 r2。G1、G2 删除及三组插入沿用 r2 归档。
+2. 三张删除末图同批上盘后静置 10 分钟，五个 α 倒序，三轮交替。沿用调参集 L 网格和 95% 括点，并用同一查询路径在 DRAM 上检查报告集的括点，扩展需要补测的 L。正式结果只从 SSD 实测括点内插，L 上限 4096。
+3. 在新 G3 上分别改一项，删除 1% × 2 批。四项为所有受影响节点均按 B 扩展、移除入邻居候选和入邻居表、关闭 PQ 预筛、入口改为重读原始向量评分。所有方案从同一图和同一轨迹开始，和新 G3 前两批对照。
+4. 输出主表、删除逐批曲线、末图配对表、删除消融表和质量及峰值内存表，附 r2 G3 同口径对照。完成后停止。
+
+## 删除第十一轮：精简版 G3 确认（2026-11-30）
+
+1. Laion 200 万初始图，按第十轮设置删除 1% × 10 批。G3-final 使用 B，关闭 PQ 预筛，保留入邻居表和入口评分复用。G3-lite 另去掉入邻居候选和入邻居表，以入度账本维持分档，用并行拓扑扫描定位受影响节点。保留批量写回，PQ 文件保持初始 BFS 排布。
+2. 四张删除末图同批上盘、静置 10 分钟，五个 α 倒序、三轮交替。G1 和第十轮 G3 从归档取图，另两张采用本轮末图。沿用调参集的 L 网格，在 DRAM 上核对报告集的 95% 召回括点后补足 SSD 计时深度。正式数据仅从 SSD 实测 95% ID Recall@10 内插。
+3. 用冻结删除轨迹的前 10,000、40,000、100,000 个 ID 做 0.5%、2%、5% 的单批测试。每个大小分别从同一初始图测 G1、有预筛的 B、G3-final。40,000 和 100,000 点沿用相同删除集合的 r2 真值。10,000 点真值从 20,000 点真值加入被恢复的 10,000 个向量精确合并。报告吞吐、各档坐标和 PQ 页每节点、零入度、不可达及 α=0.5、L=100 召回。
+4. 第十轮固定 L 查询是各批更新和审计后各测一次，未同批配对。主组第 2 批于 17:20 PT、消融于 18:58–19:13 PT 测量。入口重读组与主组的文件页数及设备读次数相同，延迟低 8.1%。日志能确认不同测量时段和未统一的批后设备状态，无法识别具体设备因素。今后的删除消融只用固定 L 测召回，延迟对比采用末图配对口径。完成本轮后停止。
+
+## G4 插入：基线加我们的插入设计（2026-11-30）
+
+1. 核对周期刷新和显式刷新均以 `options_.acar_angle != 0` 传给 `refresh_backlinks` 的 `force_active`。在 1 万点初始图上复用同一批插入，比较生产执行器的周期及显式刷新、隔离构建的强制 DEG 对照与强制 ACAR 反例。验证刷新实际触发，生产区间与 DEG 对照逐字节相同，并与 ACAR 反例有可区分的共同边区间。
+2. G4 从 r2 的 100 万初始图按同一轨迹插入 1% × 10 批。使用 DEG（角度 0）、未满追加并延迟区间更新、批量写回。第 5、10 批刷新过时边至少 3 条的节点并重排 PQ。刷新计入更新阶段，PQ 重排单列并计入总吞吐。8 个 NUMA3 物理核，NVMe3 O_DIRECT，4 KiB BFS PQ，零全局 PQ 缓存。
+3. 配对 G1、G3 归档插入末图与 G4 末图，同批上盘，静置 10 分钟，五个 α 倒序，三轮交替。按调参集选参并以报告集核对括点，实测同召回 95% ID Recall@10。
+4. 报告相对 G1、G3 的吞吐、逐批刷新节点数与耗时、重排耗时、结构质量和末图配对查询。
+5. 配对计时全部完成并释放工作文件后，和计时互斥地只读核查 1064 万 Laion 的 NVMe 容量及占用、会议版 LN 数据与已建图、数据来源 URL/ID、空间估算和构图内存。盘点完成后停止。
+
+## 持续更新下的图质量（2026-12-01）
+
+只评估质量。全部运行在 node3 DRAM，NUMA2 绑 8 个物理核和内存，不访问 NVMe3。G1 为 DEG 总是重剪与 FreshDiskANN 式删除。G3-final 为 ACAR、区间延迟更新与每 5 轮刷新至少 3 条过时边的节点并重排 PQ、B 方案删除（不预筛，保留入邻居表）。G3-lite 为可选项，在前两组完成后评估，去掉入邻居候选和入邻居表。共用 AVX-512 双精度精确距离、L_ins=100、R=40，插入启用入度保护，删除不启用。
+
+以既有 Laion 200 万全量 B 图和 PQ 码本起步，容量 300 万，ID 不复用。先冻结一条 50 轮轨迹及 SHA256。每轮从 LN 1064 万中尚未入过库的固定抽样顺序插入 2 万点，再从当轮所有存活点（包括刚插入的点）均匀删除 2 万点。沿用初始码本编码新点。刷新安排在第 5、10 等轮合并之后，PQ 重排紧接刷新。每个插入和删除阶段分别审计新增零入度，插入侧与该轮插入前相比，删除侧与该轮删除前相比。
+
+每 5 轮记录新增零入度、不可达存活点、过时边、平均出度、G3 入邻居表逐边核对和 α=0.5、L=100 的 ID Recall@10。第 0、10、20、30、40、50 轮测 α=0.5 的 95% 同召回 L 和每查询 PQ 逻辑页。另在第 0、25、50 轮测五个 α。各轮精确 GT 使用当轮存活点集。第 50 轮在相同存活集上用初始构建器和参数（L=200、R=40）重建，做结构和五档同召回对照。若时间允许，在 G3-final 的末图上使用第 50 轮存活集重训的 PQ 码本复测。每轮记录插入、删除、刷新和重排耗时供参考。
+
+入邻居表与拓扑不一致、插入新增零入度、程序报错立即停止。其余情况连续执行，报告每 5 轮结构和召回曲线，第 0、25、50 轮与重建图的五档表，以及末图相对重建的 L、逻辑 PQ 页和不可达变化。
+
+### 持续更新图质量：恢复执行（2026-12-01）
+
+1. query95 在每个检查点先测最小合法深度 L = max(k, 当前入口数)。原网格中不大于该深度的值跳过，其余档位不变。若最小合法深度的召回已达到或超过 95%，记录该 L 及实测召回，标为“最小深度即已达到”，不向下内插。
+2. 在 1 万点预检重跑查询扫参，无报错后从 G1 第 0 轮重新开始正式队列。复用已冻结的轨迹和 GT，逐文件核验 SHA256。
+3. 测量脚本的参数范围、扫参网格、路径和格式问题，若不改变方法和冻结输入，可以修复后继续，事后追加记录。方法需要改动、正确性检查失败、空间不足或身份核对不一致时立即停下汇报。
+
+## 内存档位、并发评估与全量 Laion 选盘（2026-12-01）
+
+按以下顺序执行，完成后停下汇报。
+
+1. Laion 200 万，G1 和 G3-final 分别比较三档。A 使用执行器 DRAM 模式，8 线程绑定 NUMA3。B 使用 NVMe3 O_DIRECT，更新和查询均全量预载 PQ（--pq-cache 100）。C 沿用 r2 和第十一轮归档。每档插入、删除分别 1% × 10 批，报告吞吐、峰值 RSS 和末图五个 α 在 95% ID Recall@10 的延迟。A 在内存里测，B 同批配对。先核对三档末图逐字节一致，再比较性能。
+2. 只读分析代码。列出插入和删除整批独占锁保护的状态，给出查询可并发执行时的页级或版本化读取方案和开发天数。给出回收删除点 ID 与拓扑、坐标、PQ 三种物理位置的方案和开发天数。
+3. 盘点 node3 上 NVMe3 之外的 NVMe 型号、容量、可用空间和挂载点。对可用空间超过 150 GiB 的盘用与 NVMe3 相同的 8 KiB 随机读 fio 测一次，记录读上限。只读检查，禁止移动或删除现有文件。
+
+## LAION 1064 万正式实验（2026-12-01）
+
+按顺序执行，结果写入报告后停止。内存档位比较排在本实验之后。NUMA3 在正式实验期间专用。
+
+以本节最后的磁盘修订为准。工作区使用 NVMe3，历史设备上限为 329,831 IOPS，开跑前用同参数只读 8 KiB 随机读 fio 复测，偏差超过 5% 记录并说明。NVMe3 每批开跑前确认可用空间至少 25 GiB，20 GiB 实验预留保持原样。同一删除基线的各组共用一份只读坐标文件，开跑前后核对 SHA-256。各组完成后归档拓扑、PQ、位置、tag、删除状态、入口中心、过时边和测量结果至 PMEM，逐文件校验 SHA-256。配对完成后只回收本实验的工作副本。
+
+使用已在库的 LN 全量和初始 B 图（L=200、R=40）。记录点数、维度、入口和不可达节点。沿用两空间向量与 PQ 码本，按 BFS 排列 PQ，页大小 4 KiB。插入计划为五批各 106,422 点。删除计划为每批删当时存活点的 1%，共五批。种子、轨迹和查询集身份在正式测量前冻结。每批按当前存活集算 α=0.5 GT，末批算五个 α，调参集、报告集独立。
+
+全部正式组使用 NUMA3 八个物理核、O_DIRECT 和零全局 PQ 缓存。顺序为 G1 删除、G3-final 删除、删除末图配对、回收删除工作副本、G1 插入、G3-final 插入、插入末图配对。G1 用 DEG 总是重剪和 FreshDiskANN 式删除，并行规划、批量写回。G3-final 用 ACAR 区间延迟更新，第五批刷新过时边至少三条的节点并计入 PQ 重排。G3-final 删除用 B 方案分档、按被删邻域扩展、保留入邻居表、无预筛及 PQ 重排。选做顺序为 G2 插入与删除、G4 插入、G3-lite 删除。
+
+先用同一个运行入口跑 1 万点的插入、删除、刷新、重排和配对查询。正式每批记录包含维护的吞吐、分阶段时间、各文件读写页、设备读 IOPS、零入度、不可达、固定 L=100 与 α=0.5 的 ID Recall@10、峰值 RSS 和入邻居表。末图同批上盘，静置 10 分钟，三轮轮换，五个 α 按 95% Recall@10 实测夹点内插。报告集无法夹住时自动扩展搜索网格。最终报告含逐批曲线、末图查询、结构质量和 200 万相对倍数。允许修复测量路径、格式、参数范围和扫参网格；方法变更、正确性失败、空间不足或身份不一致需停止。
+
+### 插入轨迹确认（2026-12-01）
+
+复用现有 10,142,155 点初始 B 图。五批各追加 100,000 点，各批依 LN 原始行号顺序，末图正好覆盖原 10,642,155 点点集。此前每批 106,422 点的条款由本条替代。
+
+
+## PMEM 空间清理（2026-12-01，待确认）
+
+只读盘点 node3 上本用户的 PMEM0–3 实验目录。容量按已分配块和唯一 inode 计算，硬链接只计一次。表中路径用于定位，候选仅包括已经识别的派生索引、工作页、训练输出或快照。所有报告、日志、CSV、协议、源码、身份清单和复跑计划保留。另有约 139.38 GiB 原位保护，包括不在本次范围内的实验资产和生成链路未核对的产物。下表最后使用按档案、运行计划或后续可见引用标注。除明确引用实测的条目，重建时间均为同机、输入与构建器就绪后的估计，不含排队或全套配对复测。
+
+### 容量合计
+
+| 类别 | PMEM GiB | 处置 |
+|---|---:|---|
+| 保留并迁移 | 140.74 | 71.83 GiB 新复制，68.90 GiB 核对 NVMe3 现存副本后归并 |
+| 可删除候选 | 661.89 | 仅确认后处理表列派生载荷 |
+| 预计腾出 | 802.63 | 两类均完整执行后的估算 |
+| 内存盘另计 | 33.00 | 优先持久化，不计入 PMEM 释放量 |
+
+| 盘 | 当前可用 GiB | 候选可释放 GiB | 已保留项迁出/归并可释放 GiB | 完成后估算可用 GiB |
+|---|---:|---:|---:|---:|
+| /mnt/pmem0 | 88.92 | 250.77 | 11.06 | 350.76 |
+| /mnt/pmem1 | 271.94 | 185.76 | 19.03 | 476.72 |
+| /mnt/pmem2 | 222.82 | 66.25 | 69.12 | 358.20 |
+| /mnt/pmem3 | 39.92 | 159.12 | 41.52 | 240.55 |
+
+### 保留并迁移目录清单
+
+| 源路径 | 净计费 GiB | 内容 | 最后可核验使用 |
+|---|---:|---|---|
+| `/mnt/pmem0/hvs-update-basic-2026-11-16` | 10.17 | 冻结输入/GT、计划和证据 | 目录对应的早期 E1/E2/E3/吞吐实验 |
+| `/mnt/pmem0/wz-alpha-adaptive-b-20261124` | 0.0011 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-link-profile-20261124` | 0.0027 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-paired-degree-followup-20261124` | 0.01 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-paired-partition-build-20261123` | 0.03 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/aisaq-build-32881764` | 0.23 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/aisaq-original` | 0.0001 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/aisaq-original-allocator-compat` | 0.0001 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/aisaq-source` | 0.0024 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/alignment` | 0.03 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/dram-build-deps` | 0.0010 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/expanded` | 0.0001 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/expanded-v2` | 0.0084 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/logs` | 0.0005 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/phase1` | 0.02 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/phase2-narrow` | 0.0036 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/phase3-dram` | 0.0056 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/phase3-e3-e4` | 0.0063 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/phase3-inline-dram` | 0.0005 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/phase3-pq-widths` | 0.0074 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/phase3-ssd` | 0.0073 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/phase3-supplement5` | 0.0072 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/pq-page-profile` | 0.0017 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/query-cache-retest` | 0.0038 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/query-cache-v2` | 0.0031 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/source` | 0.0001 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/source-before-format` | 0.0001 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/source-initial` | 0.0001 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/txy-cpu-probe` | 0.0034 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/txy-formal` | 0.06 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/txy-order-probe` | 0.0025 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/txy-realignment` | 0.0086 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/txy-timing-only` | 0.0013 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/witness` | 0.0004 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127` | 0.0002 | 插入向量、删除 ID、身份清单和过程记录 | 200 万更新主队列与后续复跑 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/100k-exact` | 0.02 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/ca-pfr-aligned` | 0.0002 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/delete-bottleneck-20261130` | 0.0006 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/delete-gate` | 0.05 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/delete-gate-aligned` | 0.02 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/delete-locality-20261129` | 0.0003 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/delete-mixed-dram-20261129` | 0.0003 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/delete-pq-round10-20261130` | 0.0042 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/delete-pq-round11-20261130` | 0.0006 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/delete-pq-round9-20261130` | 0.0043 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/delete-recovery-20261127` | 0.0004 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/delete-simd-20261130` | 0.0003 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/delete-tuning2-20261130` | 0.0006 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/direct-smoke` | 0.0002 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/followup` | 0.0002 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/followup-aligned` | 0.02 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/format-r10.Yf4FvS` | 0.0002 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/format-r9.3f9PH1` | 0.0002 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/format.WCLBr7` | 0.0001 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/g4-insert-20261130` | 0.0007 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/implementation` | 0.0001 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/insertion-diagnosis` | 0.08 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/laion2m-paper-20261130` | 0.0003 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/laion2m-paper-20261130-r2` | 0.0042 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/matched-small` | 0.03 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/native-backlinks` | 0.03 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/native-backlinks-dot` | 0.03 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/performance-20261127` | 0.0006 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/pq-read-opt-20261128` | 0.0003 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/pq-update-round2-20261128` | 0.0007 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/pq-update-round3-20261128` | 0.0007 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/pq-update-round4-20261128` | 0.0005 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/pq-update-round5-20261129` | 0.0003 | 冻结轨迹、BFS 初始布局、种子中心和证据 | r2 至第十一轮、G4 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/pq-update-round6-20261129` | 0.0003 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/pq-update-round7-20261129` | 0.0003 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/pq-update-round8-20261129` | 0.0005 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/release-build.4WhSbX` | 0.0042 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/ssd-replay` | 0.0004 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/update-tuning3-20261130` | 0.0006 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/update-tuning3-refresh8-20261130` | 0.0013 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-topology-followup-20261124` | 0.0046 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-topology-layout-paired-recheck-20261123` | 0.07 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem0/wz-topology-native-beam-recheck-20261123` | 0.03 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem1/hvs-exact-insert-perf-20261119` | 0.25 | 冻结输入/GT、计划和证据 | 目录对应的早期 E1/E2/E3/吞吐实验 |
+| `/mnt/pmem1/hvs-throughput-followup-20261119` | 1.47 | 冻结输入/GT、计划和证据 | 目录对应的早期 E1/E2/E3/吞吐实验 |
+| `/mnt/pmem1/hvs-update-basic-2026-11-16` | 1.20 | 冻结输入/GT、计划和证据 | 目录对应的早期 E1/E2/E3/吞吐实验 |
+| `/mnt/pmem1/hvs-update-dual-odinann` | 0.06 | 冻结输入/GT、计划和证据 | 目录对应的早期 E1/E2/E3/吞吐实验 |
+| `/mnt/pmem1/hvs-update-e1-beam-v3` | 2.93 | 冻结输入/GT、计划和证据 | 目录对应的早期 E1/E2/E3/吞吐实验 |
+| `/mnt/pmem1/hvs-update-e2-beam-v3` | 7.05 | 冻结输入/GT、计划和证据 | 目录对应的早期 E1/E2/E3/吞吐实验 |
+| `/mnt/pmem1/hvs-update-e2-merge-v4` | 3.56 | 冻结输入/GT、计划和证据 | 目录对应的早期 E1/E2/E3/吞吐实验 |
+| `/mnt/pmem1/wz-alpha-topo-layout-20261123` | 0.0041 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem1/wz-laion-full-campaign-20261120` | 0.0003 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem1/wz-laion-full-campaign-20261120/bin` | 0.0001 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem1/wz-laion-full-campaign-20261120/cc3m-static.0ei7d7ep` | 0.0006 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem1/wz-laion-full-campaign-20261120/cc3m-update-staged` | 0.0003 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem1/wz-laion-full-campaign-20261120/compact-smoke` | 0.0003 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem1/wz-laion-full-campaign-20261120/exact-smoke` | 0.0001 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem1/wz-laion-full-campaign-20261120/followup` | 0.75 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem1/wz-laion-full-campaign-20261120/resume-history` | 0.10 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem1/wz-laion-full-campaign-20261120/stage-2` | 0.43 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem1/wz-laion-full-campaign-20261120/stage-3` | 1.09 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem1/wz-laion-full-campaign-20261120/stage-4` | 0.13 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem1/wz-laion-full-odin-prep-20261120` | 0.0001 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem2/wz-alpha-adaptive-20261124` | 0.02 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem2/wz-alpha-topo-layout-20261123-0b` | 0.13 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem2/wz-hvs-e3-preflight-20261119` | 0.0003 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem2/wz-hvs-portable-20261119` | 0.03 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem2/wz-laion-full-20261119/graphs/full` | 13.19 | 1064 万全量 B | 千万 Stage 2 / Stage 3 重建对照 |
+| `/mnt/pmem2/wz-laion-full-20261119/graphs/initial` | 13.78 | 1014 万初始 B、独立 PQ | 千万 Stage 3 插入起点 |
+| `/mnt/pmem2/wz-laion-full-20261119/protocol` | 0.0001 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem2/wz-laion-full-20261119/shared` | 41.93 | 1064 万共享坐标、PQ、GT | 千万 Stage 1–4 和全量选盘盘点 |
+| `/mnt/pmem2/wz-laion-full-stage2-20261120` | 0.0001 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem2/wz-pq-memory-tiers-20261201` | 0.0003 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem2/wz-pq-ssd-update-steady-20261201` | 0.02 | 稳态状态、身份、源码、日志与报告 | 50 轮及重建对照 |
+| `/mnt/pmem2/wz-pq-ssd-update-steady-20261201/restart-r2` | 0.02 | 稳态状态、身份、源码、日志与报告 | 50 轮及重建对照 |
+| `/mnt/pmem2/wz-pq-ssd-update-steady-20261201/source` | 0.0004 | 稳态状态、身份、源码、日志与报告 | 50 轮及重建对照 |
+| `/mnt/pmem2/wz-pq-update-laion-full-20261201` | 0.0001 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127` | 0.77 | 插入向量、删除 ID、身份清单和过程记录 | 200 万更新主队列与后续复跑 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/archived-B1` | 1.01 | 200 万复跑输入：原始/初始/重建图、坐标码本或查询 GT | r2 至第十一轮、G4；部分复用于稳态 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/delete-full` | 1.43 | 200 万复跑输入：原始/初始/重建图、坐标码本或查询 GT | r2 至第十一轮、G4；部分复用于稳态 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/delete-initial` | 1.88 | 200 万复跑输入：原始/初始/重建图、坐标码本或查询 GT | r2 至第十一轮、G4；部分复用于稳态 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/ground-truth` | 0.04 | 200 万复跑输入：原始/初始/重建图、坐标码本或查询 GT | r2 至第十一轮、G4；部分复用于稳态 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/insert-full` | 0.95 | 200 万复跑输入：原始/初始/重建图、坐标码本或查询 GT | r2 至第十一轮、G4；部分复用于稳态 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/insert-initial` | 1.43 | 200 万复跑输入：原始/初始/重建图、坐标码本或查询 GT | r2 至第十一轮、G4；部分复用于稳态 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-bottleneck-20261130` | 0.0005 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-locality-20261129` | 0.0005 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-mixed-dram-20261129` | 0.08 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-pq-round10-20261130` | 0.0047 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-pq-round11-20261130` | 0.0090 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-pq-round11-20261130/final-G3-final-delete` | 8.56 | 正式图、坐标关联、PQ、映射和状态 | 第十一轮删除配对 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-pq-round11-20261130/final-G3-lite-delete` | 0.93 | 正式图、坐标关联、PQ、映射和状态 | 第十一轮删除配对 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-pq-round9-20261130` | 0.0017 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-simd-20261130` | 0.02 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-tuning2-20261130` | 0.01 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/g4-insert-20261130` | 0.0037 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/g4-insert-20261130/final-G4-insert` | 5.17 | 正式图、坐标关联、PQ、映射和状态 | G4 插入配对 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/laion2m-paper-20261130` | 0.0024 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/laion2m-paper-20261130-r2` | 0.01 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/laion2m-paper-20261130-r2/final-G1-delete` | 0.93 | 正式图、坐标关联、PQ、映射和状态 | r2 正式更新及后续配对 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/laion2m-paper-20261130-r2/final-G1-insert` | 5.16 | 正式图、坐标关联、PQ、映射和状态 | r2 正式更新及后续配对 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/laion2m-paper-20261130-r2/final-G2-delete` | 0.93 | 正式图、坐标关联、PQ、映射和状态 | r2 正式更新及后续配对 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/laion2m-paper-20261130-r2/final-G2-insert` | 5.16 | 正式图、坐标关联、PQ、映射和状态 | r2 正式更新及后续配对 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/laion2m-paper-20261130-r2/final-G3-insert` | 5.17 | 正式图、坐标关联、PQ、映射和状态 | G4 配对使用 r2 的 G3 插入 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/performance` | 0.0001 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-read-opt-20261128` | 0.03 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round2-20261128` | 0.06 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round3-20261128` | 0.0013 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round3-20261128-pre-direct-adc` | 0.0004 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round4-20261128` | 0.0013 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round5-20261129` | 1.27 | 冻结轨迹、BFS 初始布局、种子中心和证据 | r2 至第十一轮、G4 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round6-20261129` | 0.05 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round7-20261129` | 0.06 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round8-20261129` | 0.04 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/update-tuning3-20261130` | 0.0027 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/updates` | 0.0003 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/shared` | 0.30 | 200 万复跑输入：原始/初始/重建图、坐标码本或查询 GT | r2 至第十一轮、G4；部分复用于稳态 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/tune-truth` | 0.0080 | 200 万复跑输入：原始/初始/重建图、坐标码本或查询 GT | r2 至第十一轮、G4；部分复用于稳态 |
+| `/mnt/pmem3/wz-topology-followup-full-20261124` | 0.0002 | 报告、日志、CSV、身份、源码或协议 | 目录对应阶段，未单独核实更晚使用 |
+| `/dev/shm/wz-steady-quality-20261201` | 33.00（另计） | 冻结轨迹和 GT、重建输入与重建全图、G3-final 的 PQ/位置/标签快照 | 稳态 50 轮及重建对照 |
+
+G1/G2 的插入和删除末图保留 r2 正式归档，G3 插入保留 G4 配对复用的 r2 版本，G3-final/G3-lite 删除保留第十一轮，G4 插入保留 G4 归档。所查归档未发现独立的 G3-lite 插入或 G4 删除末图。50 轮采用 DRAM 回放，所查结果没有落盘 G1/G3-final 的完整动态末图。内存盘仍有重建图、G3-final PQ 快照和可复跑轨迹，应优先持久化。已有执行记录为 G1 约 60 分钟、G3-final 约 47 分钟、重建约 39 分钟，可作为补存末图时的依据。现阶段不补跑。
+
+### 可删除候选目录清单
+
+第五轮目录中的冻结批次输入、BFS 初始布局、种子中心和身份文件保留。第十轮 G3-B 仍被第十一轮的配对计划引用，其图载荷须单独确认退役后才处理，结果和回放身份保留。清理前固定逐文件清单并验证原路径引用。下表统计已扣除保留组持有的同 inode 硬链接。
+
+| 路径 | 净可释放 GiB | 载荷 | 最后可核验使用 | 重建脚本 | 预计重建 |
+|---|---:|---|---|---|---|
+| `/mnt/pmem0/hvs-update-basic-2026-11-16` | 1.84 | E1 阶段工作索引/入度诊断快照 | 早期 E1 / Beam-v3 | experiments/update-basic-2026-11-16/implementation/run_e1.py | 0.5–4 小时/轨迹 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/aisaq-original` | 11.93 | AiSAQ 派生索引及打包输入 | AiSAQ 原版与 allocator 复测 | experiments/pq-on-ssd-20261125/prepare_aisaq_original.py（冻结构建器 32881764） | 同日志 X/Y 分别 15.6/18.6 分钟；两套约 35–50 分钟 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/aisaq-original-allocator-compat` | 16.13 | AiSAQ 派生索引及打包输入 | AiSAQ 原版与 allocator 复测 | experiments/pq-on-ssd-20261125/prepare_aisaq_original.py（冻结构建器 32881764） | 同日志 X/Y 分别 15.6/18.6 分钟；两套约 35–50 分钟 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/indices` | 33.67 | 耦合/解耦、Starling 与 K2 派生页 | PQ-on-SSD Phase 1–3 | experiments/pq-on-ssd-20261125/pack.py + run_alpha_layouts.py | 10–40 分钟 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/phase3-e3-e4` | 1.43 | E3/E4 专用静态页 | Phase 3 E3/E4 | experiments/pq-on-ssd-20261125/run_alpha_layouts.py + run_alpha_dram.py | 15–60 分钟 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/phase3-inline-dram` | 61.04 | 全内嵌/解耦页 | Phase 3 inline DRAM | experiments/pq-on-ssd-20261125/run_inline_dram.py | 10–40 分钟 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/phase3-pq-widths` | 1.36 | 训练样本和各精度 PQ 码 | Phase 3 PQ 精度扫描 | experiments/pq-on-ssd-20261125/train_pq_width.py + run_pq_width_sweep.py | 20–90 分钟，含训练 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/phase3-ssd` | 46.01 | SSD 全内嵌节点页 | Phase 3 inline SSD | experiments/pq-on-ssd-20261125/pack_inline_ssd.py | 5–25 分钟 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/phase3-supplement5` | 0.24 | 解耦补测派生页 | Phase 3 解耦 SSD 补测 | experiments/pq-on-ssd-20261125/run_decoupled_inline_ssd.py | 5–25 分钟 |
+| `/mnt/pmem0/wz-pq-on-ssd-20261125/query-cache-retest` | 0.01 | 缓存复测切片 | 查询缓存复测 | experiments/pq-on-ssd-20261125/pack.py + phase1_baseline.py | 5–20 分钟 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/laion2m-paper-20261130-r2` | 15.26 | 旧末图、消融末图或预检工作图 | Laion 200 万 r2 及其旧版/消融 | experiments/pq-ssd-update-20261127/run_laion2m_paper.py | 单末图约 20–45 分钟，三组消融约 55–80 分钟 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/performance-20261127` | 0.05 | 早期 SSD 更新工作图或诊断夹具 | 早期 200 万更新及失败复盘 | experiments/pq-ssd-update-20261127/run_laion2m_performance.py | 5–75 分钟/目标组 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/ssd-replay` | 0.16 | 早期 SSD 更新工作图或诊断夹具 | 早期 200 万更新及失败复盘 | experiments/pq-ssd-update-20261127/run_laion2m_performance.py | 5–75 分钟/目标组 |
+| `/mnt/pmem0/wz-pq-ssd-update-20261127/update-tuning3-refresh8-20261130` | 38.15 | 刷新阈值模拟索引 | 更新调优与 refresh8 | experiments/pq-ssd-update-20261127/run_update_tuning3.py | 20–100 分钟/方案 |
+| `/mnt/pmem0/wz-topology-layout-paired-recheck-20261123` | 8.24 | T_XY 分组工作页 | 同拓扑 paired 复查 | 本目录 source/paired_layout_recheck.py | 5–25 分钟 |
+| `/mnt/pmem0/wz-topology-native-beam-recheck-20261123` | 15.26 | Native TXY 工作单索引 | Native beam TXY 复查；后续 PQ 索引有链接 | 本目录 source/beam_txy_recheck.py | 5–25 分钟 |
+| `/mnt/pmem1/hvs-exact-insert-perf-20261119` | 3.36 | SIMD/范围验证工作索引 | 早期 exact 插入验证 | experiments/update-insert-perf/prepare_simd.py、validate.py、finalize_range.py | 15–75 分钟/验证组 |
+| `/mnt/pmem1/hvs-throughput-followup-20261119` | 9.24 | 旧 E3/merge 工作快照 | E3 替换和合并验证 | experiments/update-throughput-followup/e3_campaign.py、merge_campaign.py | 1–4 小时/轨迹；小图数分钟 |
+| `/mnt/pmem1/hvs-update-basic-2026-11-16` | 7.51 | E1 阶段工作索引/入度诊断快照 | 早期 E1 / Beam-v3 | experiments/update-basic-2026-11-16/implementation/run_e1.py | 0.5–4 小时/轨迹 |
+| `/mnt/pmem1/hvs-update-dual-odinann` | 6.97 | 200 万 OdinANN 文本单索引 | 双 OdinANN 对照 | experiments/dual-odinann/run.py（官方 build_disk_index） | 原日志 822.775 秒；预留 14–25 分钟 |
+| `/mnt/pmem1/hvs-update-e1-beam-v3` | 17.54 | E1 阶段工作索引/入度诊断快照 | 早期 E1 / Beam-v3 | experiments/update-e1-beam-v3/run.py | 0.5–4 小时/轨迹 |
+| `/mnt/pmem1/hvs-update-e2-beam-v3` | 0.82 | E2 工作索引和阶段快照 | 早期 E2 Beam-v3 | experiments/update-e2-beam-v3/prepare.py、e2.py | 1–4 小时/轨迹 |
+| `/mnt/pmem1/hvs-update-e2-merge-v4` | 4.94 | E2 工作索引和阶段快照 | E2 merge-v4 | experiments/update-merge-v4/run_e2.py（按该组的归档计划和执行器） | 1–4 小时/轨迹 |
+| `/mnt/pmem1/wz-alpha-topo-layout-20261123` | 17.09 | α 拓扑派生布局和计时页 | 拓扑 Phase 0/0b 与后续复查 | /mnt/pmem2/wz-alpha-topo-layout-20261123-0b/source/run_phase0b.py、variants_0b.py | 10–60 分钟，按布局 |
+| `/mnt/pmem1/wz-laion-full-campaign-20261120/coupled-smoke` | 0.11 | 千万原生同存工作索引 | 千万 Stage 2 / Stage 3 paired | experiment_results/laion-full-validation/stage2_static.py | 10–40 分钟，用已保存图重打包 |
+| `/mnt/pmem1/wz-laion-full-campaign-20261120/native-static-archive` | 81.19 | 千万原生同存工作索引 | 千万 Stage 2 / Stage 3 paired | experiment_results/laion-full-validation/stage2_static.py | 10–40 分钟，用已保存图重打包 |
+| `/mnt/pmem1/wz-laion-full-campaign-20261120/stage-3` | 36.98 | 早期千万插入末图、工作坐标/快照 | 千万 Stage 3 与 paired 复测 | experiment_results/laion-full-validation/run_campaign.py（Stage 3）和 stage3_paired.py | 0.5–3 小时/所需阶段轨迹 |
+| `/mnt/pmem2/wz-alpha-topo-layout-20261123-0b` | 15.26 | α 拓扑派生布局和计时页 | 拓扑 Phase 0/0b 与后续复查 | /mnt/pmem2/wz-alpha-topo-layout-20261123-0b/source/run_phase0b.py、variants_0b.py | 10–60 分钟，按布局 |
+| `/mnt/pmem2/wz-hvs-e3-preflight-20261119` | 0.0013 | E3 预检工作索引 | E3 替换预检 | experiments/update-throughput-followup/e3_preflight.py | 约 1–10 分钟 |
+| `/mnt/pmem2/wz-laion-full-20261119/paired-validation-inserted` | 42.25 | 早期千万插入末图、工作坐标/快照 | 千万 Stage 3 与 paired 复测 | experiment_results/laion-full-validation/run_campaign.py（Stage 3）和 stage3_paired.py | 0.5–3 小时/所需阶段轨迹 |
+| `/mnt/pmem2/wz-nvme3-cleanup-20261201` | 8.73 | 旧 E3 热工作图 | 早期 E3 替换回放 | experiments/update-throughput-followup/e3_campaign.py | 1–4 小时，按检查点 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-locality-20261129` | 8.48 | 删除/PQ 诊断派生索引和小图 | delete-locality 对应实验 | experiments/pq-ssd-update-20261127/run_delete_locality.py | 5–30 分钟/目标组 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-mixed-dram-20261129` | 7.12 | 删除/PQ 诊断派生索引和小图 | delete-mixed-dram 对应实验 | experiments/pq-ssd-update-20261127/run_delete_mixed_dram.py | 10–60 分钟/目标组 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-pq-round10-20261130` | 0.22 | 第十轮小图及旧 G3-B 图 | 第十一轮四图配对仍使用 G3-B | experiments/pq-ssd-update-20261127/run_delete_pq_round10.py | 主末图约 20–35 分钟，小图约 1–5 分钟 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-pq-round10-20261130/final-G3-delete` | 0.85 | 第十轮小图及旧 G3-B 图 | 第十一轮四图配对仍使用 G3-B | experiments/pq-ssd-update-20261127/run_delete_pq_round10.py | 主末图约 20–35 分钟，小图约 1–5 分钟 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-pq-round9-20261130` | 0.22 | 第九轮诊断小图 | 第九轮 A/B/C | experiments/pq-ssd-update-20261127/run_delete_pq_round9.py | 5–20 分钟 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-simd-20261130` | 3.50 | 删除/PQ 诊断派生索引和小图 | delete-simd 对应实验 | experiments/pq-ssd-update-20261127/run_delete_simd.py | 10–50 分钟/目标组 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-tuning2-20261130` | 1.06 | 删除/PQ 诊断派生索引和小图 | delete-tuning2 对应实验 | experiments/pq-ssd-update-20261127/run_delete_tuning2.py | 10–50 分钟/目标组 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/laion2m-paper-20261130` | 0.66 | 旧末图、消融末图或预检工作图 | Laion 200 万 r2 及其旧版/消融 | experiments/pq-ssd-update-20261127/run_laion2m_paper.py | 单末图约 20–45 分钟，三组消融约 55–80 分钟 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/laion2m-paper-20261130-r2` | 0.53 | 旧末图、消融末图或预检工作图 | Laion 200 万 r2 及其旧版/消融 | experiments/pq-ssd-update-20261127/run_laion2m_paper.py | 单末图约 20–45 分钟，三组消融约 55–80 分钟 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/laion2m-paper-20261130-r2/final-G3-delete` | 0.85 | 旧末图、消融末图或预检工作图 | 第十轮对旧 r2 G3 的对照 | experiments/pq-ssd-update-20261127/run_laion2m_paper.py | 单末图约 20–45 分钟，三组消融约 55–80 分钟 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/laion2m-paper-20261130/final-G1-delete` | 0.85 | 旧末图、消融末图或预检工作图 | Laion 200 万 r2 及其旧版/消融 | experiments/pq-ssd-update-20261127/run_laion2m_paper.py | 单末图约 20–45 分钟，三组消融约 55–80 分钟 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/laion2m-paper-20261130/final-G1-insert` | 5.09 | 旧末图、消融末图或预检工作图 | Laion 200 万 r2 及其旧版/消融 | experiments/pq-ssd-update-20261127/run_laion2m_paper.py | 单末图约 20–45 分钟，三组消融约 55–80 分钟 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-read-opt-20261128` | 1.81 | 删除/PQ 诊断派生索引和小图 | pq-read-opt 对应实验 | experiments/pq-ssd-update-20261127/run_laion2m_pq_optimization.py | 10–60 分钟/目标组 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round2-20261128` | 3.38 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 2 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round2.py | 5–90 分钟/目标组 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round3-20261128` | 1.05 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 3 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round3.py | 5–90 分钟/目标组 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round3-20261128-pre-direct-adc` | 0.91 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 3 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round3.py | 5–90 分钟/目标组 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round3-20261128/final-append` | 5.09 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 3 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round3.py | 15–40 分钟/末图 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round3-20261128/final-periodic` | 5.09 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 3 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round3.py | 15–40 分钟/末图 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round3-20261128/final-spare` | 5.09 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 3 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round3.py | 15–40 分钟/末图 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round4-20261128` | 4.60 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 4 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round4.py | 5–90 分钟/目标组 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round4-20261128/final-hybrid` | 5.10 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 4 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round4.py | 15–40 分钟/末图 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round5-20261129` | 0.30 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 5 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round5.py | 5–90 分钟/目标组 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round5-20261129/final-delete-active` | 8.48 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 5 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round5.py | 15–40 分钟/末图 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round5-20261129/final-delete-deg` | 8.48 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 5 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round5.py | 15–40 分钟/末图 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round5-20261129/final-insert-active` | 5.09 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 5 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round5.py | 15–40 分钟/末图 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round5-20261129/final-insert-active-spare` | 5.10 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 5 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round5.py | 15–40 分钟/末图 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round5-20261129/final-insert-deg` | 5.09 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 5 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round5.py | 15–40 分钟/末图 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round6-20261129` | 4.86 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 6 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round6.py | 5–90 分钟/目标组 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round7-20261129` | 3.58 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 7 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round7.py | 5–90 分钟/目标组 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round7-20261129/final-r7-insert-active-deferred` | 5.09 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 7 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round7.py | 15–40 分钟/末图 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round7-20261129/final-r7-insert-active-periodic` | 5.09 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 7 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round7.py | 15–40 分钟/末图 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round7-20261129/final-r7-insert-deg-deferred` | 5.09 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 7 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round7.py | 15–40 分钟/末图 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round7-20261129/final-r7-insert-deg-periodic` | 5.09 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 7 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round7.py | 15–40 分钟/末图 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round8-20261129` | 2.50 | 阶段末图、派生小图或探针工作页 | PQ 更新调优第 8 轮 | experiments/pq-ssd-update-20261127/run_laion2m_pq_round8.py | 5–90 分钟/目标组 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/update-tuning3-20261130` | 26.03 | 刷新阈值模拟索引 | 更新调优与 refresh8 | experiments/pq-ssd-update-20261127/run_update_tuning3.py | 20–100 分钟/方案 |
+| `/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/updates` | 7.75 | 早期 SSD 更新工作图或诊断夹具 | 早期 200 万更新及失败复盘 | experiments/pq-ssd-update-20261127/run_laion2m_updates.py、run_laion2m_tiered.py | 5–75 分钟/目标组 |
+
+### 目标盘和迁移方案
+
+| 目标盘 | 挂载点 | 可用 GiB | 安排 |
+|---|---|---:|---|
+| NVMe3 · MEMBLAZE P7940 | /mnt/nvme3 | 129.44 | 1064 万实验盘。97 个核心文件已有同路径、同大小副本，确认后对 SHA-256 |
+| NVMe2 · Lexar SSD ARES | /mnt/nvme2 | 8.12 | 仅适合少量清单 |
+| NVMe1 · Intel SSDPF2KX076T1O | /home | 49.44 | 部分冷归档备选，容量不足以独立承接 |
+| NVMe0 · Intel SSDPF2KX019T1O | / | 350.98 | 首选为其余保留项和内存盘资产提供持久目录，合计约 104.83 GiB |
+| 机械盘 | 未发现挂载或独立旋转设备 | — | 无可用候选 |
+
+千万核心落点为 `/mnt/nvme3/wz/hvs-laion-full-20261119/{shared,graphs/full,graphs/initial}`。逐文件 SHA-256 通过后采用既有归档。差异文件保留源版单列处理。NVMe3 的实验预留继续保留。其余建议使用 NVMe0 上的持久目录 `/srv/wz-hvs-archive/pmem-20261201`，但该路径需要先由管理员提供可写落点。按 104.83 GiB 估算，NVMe0 归档后可用约 246.15 GiB。现有 `/var/tmp` 只作为可选临时暂存位置。
+
+确认后先检查实验队列、打开文件、软链接和目标盘余量，再复制保留项并保持硬链接去重，逐文件检验 SHA-256，核对所有跨目录软链接并验证读取。全部通过后，才处理明确确认的 PMEM 源副本和可删除载荷，再报告 PMEM0–3 实际余量。本阶段停在等待确认，实验数据未移动或删除。
+## PMEM 清理：确认执行（2026-12-01）
+
+1. 保留项全部留在 PMEM 原位，不迁移到 NVMe0，不需要新建 `/srv` 目录。
+2. 例外：千万核心输入（`shared`、`graphs/full`、`graphs/initial`）与 NVMe3 上的同路径副本逐文件核对 SHA-256，全部一致后删除 PMEM2 上的副本。不一致的文件保留 PMEM 版本并单列。此项读 NVMe3，只能在 1064 万实验开跑前或两组计时之间进行，不得与计时重叠。
+3. `/dev/shm/wz-steady-quality-20261201`（约 33 GiB）复制到 PMEM 保留区，逐文件校验 SHA-256 后清除 `/dev/shm` 中的副本。
+4. 可删除候选按清单执行，以下除外：`/mnt/pmem0/wz-pq-ssd-update-20261127/laion2m-paper-20261130-r2` 中的插入消融末图（`always-prune`、`no-refresh`、`no-repack`）和第十轮 G3-B 删除末图及其所在小目录（`delete-pq-round10-20261130`）。
+5. 保留所有报告、日志、CSV、协议、身份清单、源码。删除前固定逐文件清单，删除后报告 PMEM0–3 实际剩余空间。
+6. 完成后停下汇报，不启动其他任务。
+
+## 更新期间并发查询：实现与测量（2026-12-01）
+
+G1、G3-final 与 G3-lite 共用一套查询可见性与发布机制。实现放在本实验的 `concurrent-query-20261201` 子目录。开发与门槛使用 DRAM、PMEM 和 NUMA3 以外的资源。NVMe3 正式测量在 LAION 1064 万实验完成后顺序执行。
+
+### 可见性
+
+- 插入按点发布。查询在页读锁下取得最新已提交的页，包括批内暂存页。写入顺序为原始向量、PQ、自身邻居行、反向边。通过反向边发现的新点在原始向量、PQ 和邻居行提交后即可进入搜索。
+- 删除标记立即生效，精排前及返回前按最新删除位图过滤。入度账本、入邻居表和中心累加由更新独占。
+- 合并和 PQ 重排按批发布。查询开始时绑定入口、中心、可见点状态、ID 位置映射及 PQ 文件和位置表。合并拓扑页写新位置，发布时切换映射，旧位置等旧查询退出再回收。正式盘模式的旧页留在磁盘。合并或重排失败时丢弃未发布的状态，查询继续使用上个版本。
+
+### 正确性门槛
+
+1. 1 万点 DRAM，定向暂停搜索、交错同页插入，检查向量、PQ、邻居行完整提交，检查越界 ID 和未提交点。
+2. 1 万点 DRAM，交错删除合并和 PQ 重排，核对每条查询的入口、拓扑、PQ 及位置表版本一致，已删除结果不返回。
+3. 上述两项使用 ASan 与 TSan 分别验证。
+4. 关闭并发查询后，1 万点单线程与现有执行器逐字节一致。8 线程的新增零入度、不可达和召回须落在同配置的复跑波动范围内。
+5. 人为延长旧查询，在其生命周期内连续合并两次，核对旧页位置回收时机与空间统计。
+
+每项门槛通过后再继续。失败可修复三轮，仍失败时停止汇报。设计变更追加到本协议。门槛全部完成后先汇报结果和代码变更。
+
+### 正式测量
+
+LAION 1064 万实验结束后使用 NVMe3。Laion 200 万，G1、G3-final、G3-lite 各使用 NUMA3 的 8 个物理核更新。共 10 轮，每轮插入和删除各 20,000 点，G3 每 5 轮刷新及重排。查询使用 NUMA2 的 8 个物理核，开环 100、300、600 QPS，轮换 α=0.1/0.3/0.5/0.7/0.9。L 固定为各初始图 α=0.5 到达 95% 召回的深度。每组测同配置只更新和只查询参照。
+
+每完成 0.5% 更新，为当时的存活点集生成五个 α 的 GT 快照。每条查询用发出时刻最近的快照算 ID Recall@10。每 10 秒记录插入和删除吞吐、查询平均/p50/p99 延迟、召回、设备读 IOPS 和峰值内存。新点逐个记录提交时刻。另每秒发 20 条向量等于刚插入点的探针，报告提交至首次被查到的时间中位数和 p99。
+
+报告对比三档压力下的更新吞吐变化、查询 p99 变化、召回时间曲线及新鲜度分布，列出 G1、G3-final、G3-lite。正式测量完成后汇报。
+
+### 页版本与位置回收的实现记录
+
+查询固定入口、中心和 PQ 位置表所属的版本。当前版本内的单点提交，在同一短锁区间发布该点影响的页映射与提交标记。读取先固定当前已发布的物理页引用，再复制暂存页或批量提交盘读，引用覆盖到复制或盘读完成。合并与重排各自在私有映射中准备已写完的新位置，发布时一次切换。失败草稿的私有位置直接回到空闲链表；已发布的位置在最后一个版本或读请求解除引用后才进入空闲链表。
+
+## 千万删除诊断与插入查询重测（2026-12-01）
+
+先分析归档日志和末图，正式更新不重跑。DRAM 质量诊断在 NUMA3 以外运行。SSD 查询计时独占 NVMe3，与并发查询开发隔离。
+
+1. 汇总千万 G1/G3-final 五批的修复节点、坐标/PQ/拓扑读页与按档成本。比对 200 万第十一轮同口径。候选来源和入度分布按原日志可用字段核对，日志缺项时注明可复算范围。
+2. 在 DRAM 对两张删除末图统计有效边区间宽度、出度及入度。五个 α 固定 L=100，记录展开数和 PQ 码数。按有可核验分档身份的轻度修复节点统计末图出度 26–30 的比例。
+3. 复用千万首批同一批 1% 删除 ID 和全量初始图，在 DRAM 比较 G3-final、G3-lite、全部扩展、G1 的 95% 召回搜索深度及 PQ 逻辑读页。新增的诊断计数仅用于本次 DRAM 分析。
+4. 插入末图与第三张对照同批上盘，静置 10 分钟后开始三轮交替配对。记录 NVMe3 利用率、温度、其他进程 I/O 和其他用户负载。任一格三轮极差超过中位数的 10% 时，全组追加两轮配对。完成后汇报并停止。
+
+重测按同点集全量 B 图作为第三张对照准备。三份独立坐标副本超出 NVMe3 可用空间，三图共用同批重新写入的坐标前缀，各自尾页保留原始页内记录和邻接关系，只在专用只读查询程序中切换尾段起始页。上盘前逐图验证原逻辑坐标 SHA-256；预检逐个核对五权重查询结果、展开与页请求。正式图的共同前缀按整页截断在第 10,142,154 条向量之前，避免共享含不同新增点的边界页。
+
+设备采样按秒记录块设备计数、可读的温度与进程 I/O，以及全机可见的用户 CPU 负载。需要权限的 SMART 或其他用户进程 I/O 在报告中标明可观测范围。三轮加测门槛使用 95% ID Recall@10 内插点的平均延迟。
+
+用户确认第三张图为 10,642,155 点同点集全量 B 重建图。
+
+## 区间精度对删除后查询的影响（2026-12-01）
+
+将删除修复分档和入邻居表的选择，与删除剪枝所用的区间算法拆开。保留旧参数的默认语义。隔离执行器提供 `--delete-repair fresh|active` 和 `--delete-interval deg|acar:<角度>` 两个开关，使 ACTIVE 的候选与分档可以配合 DEG 精确区间。
+
+全量 10,642,155 点与 200 万点各复用已冻结的首批 1% 删除轨迹。每个规模在 DRAM 比较 G1、G3-final 的 ACAR 10°、20°、30°、45° 和 DEG 精确区间。报告 Merge-2 平均区间宽度、五个 α 在 95% ID Recall@10 下的 L 与 PQ 逻辑读页、每修复节点的区间耗时和距离计算次数。若某变体能把读页拉回 G1 附近且区间开销增幅较小，在 NVMe3 增加 G1、G3-final 与该变体的 1% × 2 批吞吐及末图三轮配对。
+
+另在 NVMe3 以两种规模的冻结首批前 2,000 个删除 ID 做同配置 G3-final perf 剖析，核对修复阶段设备 IOPS、CPU 热点、入邻居表访问、锁和串行段。统计千万 G1、G3-final 插入末图与同点集全量 B 的平均区间宽度。完成后汇报并停止。
+
+本轮将「G1 附近」按千万规模五个权重的 PQ 读页均至多高 5% 判定，将「耗时增加不多」按抽样区间耗时相对 ACAR 10° 至多高 10% 判定。抽样修复点由节点 ID 固定，范围为角度检查、区间解算、合并及有效宽度计算，距离调用和外层排序另计，另报含排序和距离的整体剪枝时间。
+
+## 千万 Laion 持续更新图质量（2026-12-01）
+
+仅比较图质量。在 node3 的 DRAM 模式下运行，CPU 与内存绑定 NUMA2，每个执行器使用 8 个物理核。输入、程序和归档从 PMEM 读取，不使用 NVMe3 或 NUMA3。先跑 G1，再跑 G3-final，然后用第 50 轮存活点重建。G1 使用 DEG 增量插入（总是重剪）和 FreshDiskANN 式删除。G3-final 使用 ACAR、区间延迟更新、每 5 轮刷新过时边至少 3 条的节点并重排 PQ，以及 B 方案删除（保留入邻居表，不预筛）。其余设置沿用 200 万 50 轮实验，包括 AVX-512 双精度精确距离、L_ins=100、R=40、8 线程、插入入度保护和删除只记录新增零入度。
+
+从 10,142,155 点初始 B 图出发，沿用其 PQ 码本。每轮先插入 100,000 点，再按固定种子在当轮的存活点中无放回均匀删除 100,000 点，含刚插入的点。共 50 轮；最大分配 ID 数为 15,142,155，ID 连续追加并且不复用。前 5 轮按 LN 原始行号使用未入库的 500,000 点。每轮按抽样产生的原顺序把被删向量的原始 LN 行号放入 FIFO。第 6 轮起每轮从队首取 100,000 行，重新编码成带新 ID 的点；同一行再次被删后重新排到队尾。FIFO 只消费前轮已删除的向量。冻结并校验每轮删除顺序、分配 ID 到 LN 行号映射和最终存活 ID。报告分别给出初始 ID 被替换比例和最终缺席的初始向量比例。
+
+沿用冻结的 500 条报告查询和 ID 真值口径，等距按较小 ID 优先。每 5 轮检查新增零入度、不可达存活点、过时边数、平均出度、平均区间宽度、G3 入邻居表逐边一致性及 α=0.5、L=100 的 Recall@10。第 0、10、20、30、40、50 轮测 α=0.5 的 95% 召回 L/PQ 逻辑读页；第 0、25、50 轮测五个 α。真值按当轮存活 ID 重算。第 50 轮按同点集用原 B 构建器（L=200，R=40）重建，沿用冻结 PQ 码本，按重建图的 BFS 布局测相同质量指标。记录各轮插入、删除、刷新、重排的 DRAM 耗时作参考。
+
+入邻居表与拓扑不一致、插入出现新增零入度或执行程序报错时停止汇报。可以修复测量脚本的参数范围和格式问题，记录修订并保留冻结输入。完成后给出每 5 轮的结构/召回曲线和 95% 召回逻辑读页曲线、首次测得的 G3 领先检查点、第 0/25/50 轮及重建图五个权重的表，并列 200 万 50 轮结果后停止。
+
+### 千万持续更新的新点零入边诊断与修复（2026-12-01）
+
+在 DRAM、NUMA2 复现 G1 第 6 轮失败。有第 5 轮状态则复用，否则按 SHA-256 冻结的轨迹重放前五轮。第 6 轮记录实际到达提交检查且无入边的点的 ID、tag、原始 LN 行号、是否从 FIFO 回库、出邻居和各邻居的反向剪枝原因与支配点，并检查两个空间最近存活点及完全相同或近重复向量。另对冻结轨迹每轮所有插入用哈希与原始向量比较，统计当时已有完全相同存活向量的新增点数。
+
+仅在确认全部反向邻居都剪掉新点时实现共享保底。常规反向维护后新点入度仍为 0 时，按精确距离从近到远尝试它的出邻居，向第一个安全的邻居行加入指向新点的反向边，替换目标入度最高且移除后仍有入边的边，并按当前方法重算新边区间。G1 和 G3-final 共用保底，逐轮记录次数与触发点。测试 1 万点不触发时结构逐字节一致，核对 200 万正式档案的插入零入度，并区分归档指标和实际保底次数。若失败来自其他原因，则停止汇报。
+
+通过诊断和实现门槛后，按 G1、G3-final、末轮 B 图重建恢复千万持续更新。仅在第 5 轮状态可复用且已证明前五轮无需保底时从该点续跑，否则从第 0 轮开始。轨迹、真值和其他设置沿用冻结版本。
+
+## 并发查询实现：补充要求（2026-12-01）
+
+以下列外部代码评估为实现清单，在 `concurrent-query-20261201` 目录下继续，不新开目录。
+
+1. 正确性（必须）：
+   a. `publish_point` 在该逻辑页写锁下完成，或加页版本校验；两个插入线程改同一页的不同节点时，不得出现后写覆盖先写。门槛测试加一项（门槛 6）：多线程高冲突插入（同页多节点）后逐边审计。
+   b. 已提交、尚未落盘的新点坐标页对查询可见（纳入 `PageVersions` 管理，或单独的不可变暂存快照）；查询精排不得读到零页或超出文件末尾。
+   c. `search` 全程只使用 `pin()` 得到的 `QueryView`（入口、PQ 位置表、可见范围、页映射），不读可变成员。
+   d. 逻辑页与物理槽位分离，支持物理槽位按需扩展；删除合并改写的页写到新槽位，发布时切换映射。
+   e. `PageVersions::publish(Draft)` 与 `publish_point` 的互斥在代码中显式保证；PQ 重排改变页数时支持页表扩展。
+2. I/O 健壮性：在实验目录内封装读路径（不改根目录 `src`）：`io_getevents` 遇 `-EINTR` 重试；逐个校验 `res` 等于请求长度、`res2` 为 0，不符即报错；查询与更新使用固定线程池并注册/注销 AIO 上下文。
+3. 不得改变已有实验结果：关闭并发时，单线程 1 万点逐字节与现执行器一致（原门槛 4）。特别注意：不要改 `update_incoming` 的删除方式（会改变入邻居顺序和剪枝结果）、不要重构 `consolidate` 的已有分支。
+4. 性能观测（先测再优化）：门槛测试和正式测量中记录 Epoch 页表锁、Slot 发布、`deletion_mutex_`、`incoming_mutex_` 的等待时间；只有当某项占查询时间 5% 以上时才做分片或无锁化，并在协议中记录。
+5. 资源：千万持续更新质量实验占用 NUMA2；并发开发的测试使用其他节点的核心，正式并发测量（查询线程用 NUMA2）排在该实验结束之后。
+
+### 正式测量矩阵修订（2026-12-01）
+
+1. **初始图与更新轨迹**：直接复用 200 万持续更新实验（`wz-pq-ssd-update-steady-20261201`）冻结的 200 万初始图和前 10 轮插入/删除轨迹（每轮插 20,000 点、删 20,000 点，ID 追加不复用），不另抽向量。每 0.5% 更新（10,000 点）的 5 权重精确真值快照按该轨迹新算。
+2. **Step C 测量顺序与开销门控**（确认 NUMA2 与 NVMe3 空闲后执行）：
+   a. **并发开销（只更新）**：`concurrent_query=true` 但不发查询，G1 与 G3-final 各跑 200 万删除 1% × 2 批、插入 1% × 2 批，与 r2 / 第十一轮同前缀比较吞吐与质量；差距超过 5% 先分析原因再继续。
+   b. **查询路径开销（只查询）**：`search_concurrent` 与旧 `search` 在同一张图、同一 `L` 下比较延迟和 PQ 读页（五个 α，三轮配对）；差距超过 5% 先分析原因。
+   c. **饱和点**：NUMA2 的 8 核闭环满载，测出每秒最大查询数（`QPS_sat`）。
+   d. **三档开环混合负载**：查询压力取饱和点的 **25%、50%、80%**（取代原固定 100/300/600 QPS），按 `issue_ts` 计端到端延迟避免 coordinated omission；G1、G3-final、G3-lite 各跑一遍，其余指标（每 0.5% GT 快照对齐召回、20 条/秒新鲜度探针、每 10 秒时间窗口采样与锁等待占比）按原协议执行。
+3. **阶段汇报门控**：先在 NUMA1 / PMEM0 完成驱动开发、1 万点冒烟与 200 万 0.5% 真值/调参准备并汇报，确认后再上 NVMe3 执行 Step C。
+
+## node2 接下来的任务（2026-12-01）
+
+所有任务只用 NUMA0。NUMA0 可用内存低于 30 GiB 时停止并汇报。
+
+1. 用 node2 本机编译的执行器在同一份 1 万点输入上运行 G1、G3-final，逐字节比对 node3 的插入、删除、刷新、重排输出。不一致立即停止，后续任务不启动。
+2. 在千万持续更新的既有设置上重新生成轨迹。若待插入向量在当时的存活点中已存在完全相同的双空间向量，则跳过该候选，继续选取，保留 50 轮、每轮成功插入和删除各 10 万点。冻结新轨迹及 SHA-256，重算精确真值，按 G1 → G3-final → 第 50 轮重建运行。
+3. 第 2 项运行期间用 NUMA0 上不重叠的 CPU 做两项只读分析。其一，按报告查询集统计 200 万和 1064 万真值第 10 名并列比例，并在主要末图对应 95% ID 召回的 L 上报告距离口径与 ID 口径的差值。其二，从 https://deploy.laion.ai/8f83b608504d46bb81708ec86e912220/embeddings/ 下载编号 0、1、2 的图像嵌入、文本嵌入及配套 metadata，逐条核对与 LN 双空间向量的精确命中。命中率高则估算全量下载的空间和时间，先汇报。
+
+第 3 项完成后先汇报；第 2 项完成后再汇报。
+
+## LN 来源核对：补全映射（2026-12-02）
+
+在 node2 的 NUMA0 上运行，复用已验证的 0–2 号图像嵌入、文本嵌入和 metadata。从第 3 片起按数值顺序逐片下载、匹配并保存检查点。每片同时记录与任一 LN 双空间向量完全相同的上游行数，以及该片新增可对应到不同上游样本的 LN 行数。全部 LN 行均可一对一匹配，或连续两片均未新增可匹配 LN 行时停止。已校验的分段和匹配检查点用于续跑。
+
+沿用双空间 float32 精确比较，归一化有符号零并逐值核对哈希候选。用全部已下载分片验证 LN 是否为按顺序的连续区间或子序列。重复向量存在多个来源候选时记录候选数，用顺序约束可以唯一定位的行单独标识。仍有多个合法对应的行保留确定性选择和歧义标记。未匹配行保留在对照表中，来源和 metadata 留空，并报告无相同向量与相同向量对应的上游行不足的数量。
+
+产出按 LN 原始行号排序的 Parquet 对照表，含分片号、片内行号、URL、caption 与所有上游 metadata 字段，记录 SHA-256。报告最大 10 个完全重复组的 URL 一致性及 caption 文本，并统计 NSFW 等现有安全标签。只下载嵌入与 metadata。
+
+## 千万持续更新：补充测量（2026-12-02）
+
+原有运行持续执行。自下一质量检查点起，五个 α 分别报告在 95% ID Recall@10 处的 L、每查询计算的双空间 PQ 码数和 PQ 逻辑读页。码数口径为粗搜中每个候选的 64+64 B 联合 PQ 码计一次。现有查询日志中的 `distance_pairs` 与该计数相同，使用与读页相同的实测点内插。直接补出第 0、10、20 轮已有测点；已保存图状态可补测其余权重。
+
+第 50 轮单独比较 G1 末图在 BFS 重排 PQ 前后的五权重指标，同时列出 G3-final 和重建图。当前 G1 仅留存日志，补测在正式队列完成后以同一冻结输入、轨迹、执行器和线程配置独立重放，在同一次重放的同一张末图上先测再重排、再测。重排前后每个实测 L 的召回、查询指纹、展开数和 PQ 码数均须相同。并行更新的重放结果单独标注。原队列的轮次和结果保持独立；原测点未覆盖的 30、35、40、45 轮五权重数据由补测重放生成。
+
+## 混合负载第二轮：更新限速（2026-12-02，追加到协议）
+
+第一轮（Step C）结果保留，作为“更新不限速”的极端情况。正式的混合负载对比改为更新按固定速率进行，在 `concurrent-query-20261201` 目录下继续，复用 NVMe3 已校验冻结输入（`frozen-inputs/`，零依赖 PMEM0–3）。
+
+1. **更新限速**：用共享令牌桶（`TokenBucket`，单点突发上限 1 token）控制每秒发出的更新点数（插入、删除均按点计），所有方法使用相同目标速率；取两档：G1 纯更新吞吐（`189.49` 点/秒）的 **30%** 与 **60%**，即 **`57.0` 点/秒** 与 **`114.0` 点/秒**。
+   - 插入阶段：每个插入点在 `insert_batch` 执行前消耗 `1.0` token，单批 20,000 点共消耗 20,000 tokens。
+   - 删除合并阶段：单批删除 `D = 20,000` 点共消耗 `20,000` tokens，其中三组均统一将 `0.97 D` 均匀分摊到 `parallel_repair` 的全部 `M` 个受影响存活修复节点（每修复节点 `0.97 D / M` tokens），其余 `0.03 D` 分配给拓扑扫描（无入邻居表时 `0.01 D`）与 COW 写回（`0.02 D` 或 `0.03 D`），既保证三组删除修复阶段节奏完全一致，又避免扫描/写回短时突发打满 NVMe3。
+   - 实测更新速率达不到设定值时如实记录实际吞吐与达标率（说明该方法在该负载下跟不上）。
+2. **查询**：开环 Poisson 到达（严格按计划 `issue_ts` 计端到端延迟），取 `QPS_sat = 497.62 QPS` 的 **25%（`124.40 QPS`）** 与 **50%（`248.81 QPS`）** 两档（不再使用 80% 档），轮换五个 α（`0.1/0.3/0.5/0.7/0.9`），固定 `L = 69`，新鲜度探针 20 条/秒，核心隔离沿用 Step C（更新 NUMA3 `72-79`，查询 NUMA2 `48-55`，发压/探针 `56-57`）。
+3. **轨迹**：每次运行跑前 2 轮（插入 1%、删除 1% 各两次，共 80,000 点），保证删除阶段被完整覆盖；G3 不触发刷新和重排（`refresh_every = 0`）。
+4. **组别**：
+   - 混合负载主矩阵：`G1`、`G3-final`、`G3-lite` × 两档更新速率（`57`、`114` pts/s）× 两档查询压力（25%、50%），共 **12 次运行**；
+   - 限速纯更新参照：`G1`、`G3-final`、`G3-lite` × 两档更新速率（`57`、`114` pts/s），无查询，共 **6 次运行**；
+   - 纯查询参照：直接复用 Step C Stage 4b 的 25% 与 50% 十分钟基线。
+5. **指标**：查询开环与服务时间的 `p50 / p99 / p99.9`（全程以及插入、删除阶段分开）、丢弃数、实际更新速率、每次更新的设备读次数（软件 `O_DIRECT` 读页分解与块设备 `r_ios`）、NVMe3 1 Hz IOPS 与 `%util`（全程及插入/删除分阶段）、0.5% 真值对齐召回、新鲜度分布、锁等待占比。
+6. **可承受的查询量（删除阶段二分查找）**：在 **`60.0` 点/秒** 更新速率下，从 200 万冻结初始图执行 1% 删除（`trace-3a/delete-01-0.bin`，20,000 ID 均在 `[0, 2M)`；修复阶段按精确 `1.00 D / M` tokens 匀速限速至 `60.0` 点/秒），对 `G1`、`G3-final`、`G3-lite` 各自用 **5 分钟（300 秒测量 + 12 秒预热，提前在 `publish_delete_draft` 前退出）** 的短测试做二分查找（精度 ≤ 8 QPS），找出删除阶段开环查询 `p99 ≤ 50 ms`（且 0 丢弃、实际删除速率 ≥ 95% 目标速率）时的最大可承受 QPS。完成后统一汇总报告与图表。
+
+## 千万持续更新：G1 重排补测（2026-12-02）
+
+修复绑核错误后，按原计划重放 G1 至第 50 轮（同一冻结轨迹，绑 NUMA0），在同一张末图上配对测量 BFS 重排前后五个 α 在 95% ID Recall@10 处的 L、PQ 码数和 PQ 逻辑读页，与 G3-final、重建图并列。完成后汇报。
+
+启动脚本从允许使用原八个核的进程启动重放，由内存监控脚本绑定 CPU 0、2、4、6、8、10、12、14 和 NUMA0 内存。重放沿用主运行的检查点和真值，并单独记录冻结输入、轨迹、执行器、计划的哈希。G3-final 与重建使用已归档末轮参照。
+
+## 千万插入读盘分解与 L_ins 扫描（2026-12-02）
+
+目标是量化 G3-final 相对 G1 的插入优势及可调整的候选搜索深度。两组更新设计与通用工程设置保持一致，沿用既有 G1、G3-final 策略。工作限制在实验目录，保留 update_incoming 的删除顺序和 consolidate 分支。
+
+第一步在 node2 的 NUMA0 单独核上，从 10,142,155 点初始图对同一冻结的 100,000 插入点各运行一批。用 DRAM 模式记录 PageStore 逻辑介质读取，分离候选搜索、新点剪枝、反向边和其他阶段，按拓扑、坐标、PQ 分文件报告。批内重复读在各线程汇总后，按文件和物理页号计算。逐页写回与合并前的反向边页修改分开。G3 的周期维护默认第 5 批执行，因此第 1 批原生插入表中的 refresh 和重排为零，另外在同一批末图上单测一次维护，单列实测开销以及按每 5 批分摊的估算。重排 PQ 的页数按触及的不同源页和写出范围计，标为页等价量。
+
+第二步在 G1 重放结束后运行。Laion 200 万设置复用归档的 100 万初始图、十批各 20,000 点和五权重报告真值。G1、G3-final 分别扫 L_ins=50/60/70/80/100，保留 C_ins=100。现有入口限制 C_ins≤L_ins，实验副本只放宽这条校验，复用源码已有的候选尾部收集路径；L_ins=100 必须与冻结执行器逐字节等价。各组取满足五个 α 的 L95 ≤ 自身 L_ins=100 的 1.05 倍、不可达存活点 ≤ 自身基准的最小值。千万确认沿用正式插入轨迹，1014 万初始图、五批各 100,000 点，两组各一轮。吞吐计入本组实际触发的刷新与重排，不计结构审计和查询。
+
+全部仅用 NUMA0 并启用内存保护。千万 G1 重放期间仅执行第一步的逻辑统计与预检，不使用 nvme0n1 计时；第二步在该重放结束后启动。正确性失败或需改设计时停止并记录。
+
+### 步骤 1b：G3-final 首批反向维护坐标读页（2026-12-02）
+
+从同一冻结的 10,142,155 点初始图重放首批 100,000 点，使用隔离的只加计数版本，沿用 G3-final 选项。每条反向候选按有空位直接追加、满度当场重剪、其他归因，同时记录过时标记次数、满度重剪请求与不同目标节点数。只对反向维护的坐标逻辑介质读按页去重，暂存页命中单列。批末在现有结构审计里统计出度满 40 的存活节点数。小图先比对原图像字节和查询指纹。与 G1 重放使用不同的 NUMA0 核，保留 45 GiB 内存保护。只跑 DRAM 计数。
+
+### 步骤 1c：G1 反向维护去重上限（2026-12-02）
+
+复用 1b 的同一冻结初始图、首批 10 万点、DRAM 和内存保护。只在隔离探针补记 G1 的未满重剪和所有重剪目标的去重数，坐标页去重口径沿用 1b。G3-final 使用 1b 归档。理论模型保留搜索、新点剪枝和反向维护拓扑页的实际计数，只将两组反向维护坐标读替换为不同页数；同时给出按实际页字节加权的对照。核对当前插入的批量写回、读页合并与 FreshDiskANN StreamingMerge 的差别。

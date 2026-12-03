@@ -8,6 +8,12 @@
 #include <shared_mutex>
 #include <string>
 #include <vector>
+#ifdef HVS_CONCURRENT_QUERY
+#include "../concurrent-query-20261201/concurrent_telemetry.h"
+#include "../concurrent-query-20261201/direct_aio.h"
+#include "../concurrent-query-20261201/page_reads.h"
+#include "../concurrent-query-20261201/page_versions.h"
+#endif
 
 namespace hvs_update {
   constexpr uint64_t page_bytes = 8192;
@@ -121,7 +127,8 @@ class PrivatePageCache {
   class PageStore {
    public:
     PageStore(const std::array<std::string, file_count> &paths, const std::array<uint64_t, file_count> &capacity,
-              bool dram, unsigned pq_bytes = page_bytes);
+              bool dram, unsigned pq_bytes = page_bytes, bool read_only_coordinates = false,
+              bool concurrent_query = false);
     ~PageStore();
     PageStore(const PageStore &) = delete;
     PageStore &operator=(const PageStore &) = delete;
@@ -152,6 +159,20 @@ class PrivatePageCache {
     const unsigned char *resident_pq_page(uint64_t page) const;
     void flush_batch(IOStats &stats, bool concurrent = false);
     void export_image(File file, const std::string &path);
+    void reorder_dram_pq(const std::vector<uint32_t> &source_slots);
+#ifdef HVS_CONCURRENT_QUERY
+    bool concurrent_mode() const;
+    void init_versions(std::shared_ptr<const concurrent::Navigation> navigation, uint32_t extent);
+    std::shared_ptr<concurrent::PageVersions> versions() const;
+    concurrent::PageSlots::Counts slot_counts(File file) const;
+    concurrent::PageSlots::Ref acquire_physical_slot(File file, concurrent::PageSlots::Buffer staged = {});
+    void read_physical_slots(File file, const std::vector<concurrent::PhysicalRead> &requests, IOStats &stats) const;
+    void write_physical_slots(File file, const std::vector<concurrent::PhysicalWrite> &requests, IOStats &stats);
+    void bump_logical_versions(File file, const std::vector<uint64_t> &logical_pages);
+    void set_initialized_pages(File file, uint64_t page_count);
+    uint64_t initialized_page_count(File file) const;
+    unsigned page_length(File file) const;
+#endif
 
    private:
     struct Impl;

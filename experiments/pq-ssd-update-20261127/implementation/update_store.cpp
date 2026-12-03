@@ -254,15 +254,32 @@ namespace hvs_update {
     std::unique_ptr<std::atomic<uint64_t>[]> versions[file_count];
     std::unique_ptr<unsigned char[]> image[file_count];
     bool dram;
-    bool batching = false;  // Set by the exclusive batch owner.
+    bool read_only_coordinates;
+    std::atomic<bool> batching{false};  // Set by the exclusive batch owner.
     std::array<uint64_t, file_count> batch_initial_pages{};
     std::map<uint64_t, std::unique_ptr<Page>> staged[file_count];
     std::mutex staged_mutex;
     std::unique_ptr<ReadCache> read_cache;
+#ifdef HVS_CONCURRENT_QUERY
+    bool concurrent_mode = false;
+    std::array<std::unique_ptr<concurrent::SlotBackingFile>, file_count> backing;
+    std::array<concurrent::PageSlots, file_count> slots;
+    std::array<concurrent::PageMap, file_count> initial_maps;
+    std::shared_ptr<concurrent::PageVersions> page_versions;
+#endif
 
     Impl(const std::array<std::string, file_count> &paths, const std::array<uint64_t, file_count> &bounds,
-         bool use_dram, unsigned pq_bytes)
-        : capacity(bounds), lengths{page_bytes, page_bytes, pq_bytes}, dram(use_dram) {
+         bool use_dram, unsigned pq_bytes, bool read_only_coords, bool use_concurrent)
+        : capacity(bounds), lengths{page_bytes, page_bytes, pq_bytes}, dram(use_dram),
+          read_only_coordinates(read_only_coords)
+#ifdef HVS_CONCURRENT_QUERY
+          ,
+          concurrent_mode(use_concurrent)
+#endif
+    {
+#ifndef HVS_CONCURRENT_QUERY
+      require(!use_concurrent, "concurrent_query requires HVS_CONCURRENT_QUERY build");
+#endif
       require(pq_bytes == page_bytes || pq_bytes == 4096, "unsupported PQ page length");
       for (unsigned f = 0; f < file_count; ++f) {
         struct stat st;
@@ -276,18 +293,34 @@ namespace hvs_update {
         versions[f] = std::make_unique<std::atomic<uint64_t>[]>(capacity[f]);
         for (uint64_t page = 0; page < capacity[f]; ++page)
           versions[f][page].store(0, std::memory_order_relaxed);
+#ifdef HVS_CONCURRENT_QUERY
+        if (concurrent_mode) {
+          const bool read_only = read_only_coordinates && f == static_cast<unsigned>(File::coordinates);
+          backing[f] = std::make_unique<concurrent::SlotBackingFile>(paths[f], lengths[f], dram, read_only);
+          const uint64_t init_count = backing[f]->initial_pages();
+          initial_maps[f].reserve(init_count);
+          for (uint64_t p = 0; p < init_count; ++p)
+            initial_maps[f].push_back(slots[f].acquire());
+          continue;
+        }
+#endif
         if (dram) {
           image[f].reset(new unsigned char[capacity[f] * lengths[f]]);
           std::ifstream in(paths[f], std::ios::binary);
           require(bool(in.read(reinterpret_cast<char *>(image[f].get()), st.st_size)), "read DRAM page image");
         }
       }
-      if (!dram) {
+      if (!dram
+#ifdef HVS_CONCURRENT_QUERY
+          && !concurrent_mode
+#endif
+      ) {
         reader.strategy = 0;
         reader.open(paths[0], true, false, false);
         fd[0] = reader.file_desc;
         for (unsigned f = 1; f < file_count; ++f) {
-          fd[f] = ::open(paths[f].c_str(), O_RDWR | O_DIRECT | O_LARGEFILE);
+          const bool read_only = read_only_coordinates && f == static_cast<unsigned>(File::coordinates);
+          fd[f] = ::open(paths[f].c_str(), (read_only ? O_RDONLY : O_RDWR) | O_DIRECT | O_LARGEFILE);
           if (fd[f] < 0) {
             while (--f)
               ::close(fd[f]);
@@ -298,7 +331,11 @@ namespace hvs_update {
       }
     }
     ~Impl() {
-      if (!dram) {
+      if (!dram
+#ifdef HVS_CONCURRENT_QUERY
+          && !concurrent_mode
+#endif
+      ) {
         for (unsigned f = 1; f < file_count; ++f)
           ::close(fd[f]);
         reader.close();
@@ -371,9 +408,131 @@ namespace hvs_update {
       ++stats.read_batches;
       stats.max_read_batch = std::max<uint64_t>(stats.max_read_batch, pages);
     }
+#ifdef HVS_CONCURRENT_QUERY
+    concurrent::PageSlots::Ref resolve_slot(unsigned f, uint64_t logical) const {
+      if (page_versions)
+        return page_versions->current_slot(static_cast<concurrent::PageFile>(f), logical);
+      if (logical < initial_maps[f].size())
+        return initial_maps[f][logical];
+      return {};
+    }
+    bool load_concurrent_request(unsigned f, uint64_t page, Page &buffer,
+                                 std::vector<concurrent::PageSlots::Ref> &pinned,
+                                 std::vector<std::pair<uint64_t, unsigned char *>> &phys_reads, IOStats &stats) {
+      require(page < initialized_pages[f].load(std::memory_order_acquire), "page read beyond initialized file");
+      if (batching.load(std::memory_order_acquire)) {
+#ifdef HVS_PROFILE_PHASES
+        ProfileScope wait(stats.detail_profile ? &stats.overlay_lock_ns : nullptr);
+#endif
+        std::lock_guard<std::mutex> lock(staged_mutex);
+#ifdef HVS_PROFILE_PHASES
+        wait.stop();
+#endif
+        auto found = staged[f].find(page);
+        if (found != staged[f].end()) {
+          std::memcpy(buffer.data(), found->second->data(), lengths[f]);
+          ++stats.overlay_reads[f];
+          return false;
+        }
+        if (page >= batch_initial_pages[f]) {
+          std::memset(buffer.data(), 0, lengths[f]);
+          return false;
+        }
+      }
+      if (read_cache && read_cache->file == f) {
+        if (read_cache->read(page, buffer)) {
+          ++stats.shared_cache_hits;
+          return false;
+        }
+        ++stats.shared_cache_misses;
+      }
+      auto slot = resolve_slot(f, page);
+      require(bool(slot), "concurrent page read missing published slot");
+      if (auto staged_buf = slot->staged()) {
+        std::memcpy(buffer.data(), staged_buf->bytes.get(), lengths[f]);
+        ++stats.overlay_reads[f];
+        return false;
+      }
+      const uint64_t phys = slot->position();
+      pinned.push_back(std::move(slot));
+      phys_reads.emplace_back(phys, buffer.data());
+      return true;
+    }
+    void read_concurrent_requests(unsigned f, const std::vector<std::pair<uint64_t, unsigned char *>> &phys_reads,
+                                  IOStats &stats) const {
+      if (phys_reads.empty())
+        return;
+#ifdef HVS_PROFILE_PHASES
+      const auto tick = profile_now();
+      ++stats.media_rounds[f];
+      stats.media_requests[f] += phys_reads.size();
+#endif
+      if (!dram && f == static_cast<unsigned>(File::coordinates))
+        stats.coordinate_requests += phys_reads.size();
+      backing[f]->read_pages(phys_reads);
+#ifdef HVS_PROFILE_PHASES
+      stats.read_io_ns[f] += profile_now() - tick;
+#endif
+      stats.read_pages[f] += phys_reads.size();
+      ++stats.read_batches;
+      stats.max_read_batch = std::max<uint64_t>(stats.max_read_batch, phys_reads.size());
+    }
+    void publish_concurrent_write_locked(unsigned f, uint64_t page, Page &buffer, uint64_t new_version,
+                                         IOStats &stats) {
+      require(!read_only_coordinates || f != static_cast<unsigned>(File::coordinates),
+              "cannot write a read-only coordinate image");
+      require(bool(page_versions), "concurrent write before PageVersions initialization");
+      const auto pfile = static_cast<concurrent::PageFile>(f);
+      const uint64_t gen = page_versions->current_generation();
+      if (batching.load(std::memory_order_acquire)) {
+        {
+#ifdef HVS_PROFILE_PHASES
+          ProfileScope wait(stats.detail_profile ? &stats.overlay_lock_ns : nullptr);
+#endif
+          std::lock_guard<std::mutex> lock(staged_mutex);
+#ifdef HVS_PROFILE_PHASES
+          wait.stop();
+#endif
+          auto &record = staged[f][page];
+          if (!record)
+            record = std::make_unique<Page>(false);
+          std::memcpy(record->data(), buffer.data(), lengths[f]);
+        }
+        auto staged_buf = concurrent::PageSlots::make_staged_buffer(buffer.data(), lengths[f], lengths[f]);
+        auto slot = concurrent::PageSlots::acquire_staged_only(std::move(staged_buf));
+        require(page_versions->publish_page(gen, pfile, page, new_version, std::move(slot)),
+                "publish_page failed under logical page lock");
+        return;
+      }
+      auto staged_buf = concurrent::PageSlots::make_staged_buffer(buffer.data(), lengths[f], lengths[f]);
+      auto slot = slots[f].acquire(staged_buf);
+#ifdef HVS_PROFILE_PHASES
+      const auto tick = profile_now();
+#endif
+      backing[f]->write_pages({{slot->position(), staged_buf->bytes.get()}});
+#ifdef HVS_PROFILE_PHASES
+      stats.write_io_ns[f] += profile_now() - tick;
+#endif
+      slot->mark_written(staged_buf);
+      ++stats.write_pages[f];
+      ++stats.write_batches;
+      require(page_versions->publish_page(gen, pfile, page, new_version, std::move(slot)),
+              "publish_page failed for direct COW write");
+    }
+#endif
     void read_locked(unsigned f, uint64_t page, Page &buffer, IOStats &stats) {
       if (cached(f, page, buffer, stats))
         return;
+#ifdef HVS_CONCURRENT_QUERY
+      if (concurrent_mode) {
+        std::vector<concurrent::PageSlots::Ref> pinned;
+        std::vector<std::pair<uint64_t, unsigned char *>> phys_reads;
+        if (load_concurrent_request(f, page, buffer, pinned, phys_reads, stats))
+          read_concurrent_requests(f, phys_reads, stats);
+        remember(f, page, buffer, stats);
+        return;
+      }
+#endif
       static thread_local std::vector<IORequest> requests;
       requests.clear();
       const bool from_media = load_request(f, page, buffer, requests, stats);
@@ -399,6 +558,8 @@ namespace hvs_update {
                                      lengths[f]);
     }
     void write_locked(unsigned f, uint64_t page, Page &buffer, IOStats &stats) {
+      require(!read_only_coordinates || f != static_cast<unsigned>(File::coordinates),
+              "cannot write a read-only coordinate image");
       if (batching) {
 #ifdef HVS_PROFILE_PHASES
         ProfileScope wait(stats.detail_profile ? &stats.overlay_lock_ns : nullptr);
@@ -430,6 +591,8 @@ namespace hvs_update {
       ++stats.write_batches;
     }
     void write_pages_locked(unsigned f, const std::vector<std::pair<uint64_t, Page *>> &writes, IOStats &stats) {
+      require(!read_only_coordinates || f != static_cast<unsigned>(File::coordinates),
+              "cannot write a read-only coordinate image");
 #ifdef USE_AIO
       if (!dram) {
         std::array<struct iocb, read_batch_pages> blocks{};
@@ -471,8 +634,9 @@ namespace hvs_update {
   };
 
   PageStore::PageStore(const std::array<std::string, file_count> &paths,
-                       const std::array<uint64_t, file_count> &capacity, bool dram, unsigned pq_bytes)
-      : impl_(std::make_unique<Impl>(paths, capacity, dram, pq_bytes)) {
+                       const std::array<uint64_t, file_count> &capacity, bool dram, unsigned pq_bytes,
+                       bool read_only_coordinates, bool concurrent_query)
+      : impl_(std::make_unique<Impl>(paths, capacity, dram, pq_bytes, read_only_coordinates, concurrent_query)) {
   }
   PageStore::~PageStore() = default;
   uint64_t PageStore::read(File file, uint64_t page, Page &p, IOStats &stats) {
@@ -511,6 +675,16 @@ namespace hvs_update {
     // New append pages start completely zeroed, including their unused slots.
     // No read is issued beyond EOF. pwrite extends in exact page units.
     change(private_page.data());
+#ifdef HVS_CONCURRENT_QUERY
+    if (impl_->concurrent_mode) {
+      const uint64_t new_ver = impl_->versions[f][page].fetch_add(1, std::memory_order_acq_rel) + 1;
+      impl_->publish_concurrent_write_locked(f, page, private_page, new_ver, stats);
+      auto size = impl_->initialized_pages[f].load();
+      while (size < page + 1 && !impl_->initialized_pages[f].compare_exchange_weak(size, page + 1)) {
+      }
+      return;
+    }
+#endif
     impl_->write_locked(f, page, private_page, stats);
     auto size = impl_->initialized_pages[f].load();
     while (size < page + 1 && !impl_->initialized_pages[f].compare_exchange_weak(size, page + 1)) {
@@ -533,6 +707,84 @@ namespace hvs_update {
     for (size_t first = 0; first < pages.size(); first += read_batch_pages) {
       size_t n = std::min<size_t>(read_batch_pages, pages.size() - first);
       std::array<std::shared_lock<std::shared_mutex>, read_batch_pages> held;
+#ifdef HVS_CONCURRENT_QUERY
+      if (impl_->concurrent_mode) {
+        static thread_local std::vector<uint64_t> need_pages;
+        static thread_local std::vector<Page *> need_bufs;
+        static thread_local std::vector<concurrent::PageSlots::Ref> pinned;
+        static thread_local std::vector<std::pair<uint64_t, unsigned char *>> phys_reads;
+        need_pages.clear();
+        need_bufs.clear();
+        pinned.clear();
+        phys_reads.clear();
+        std::array<bool, read_batch_pages> missed{};
+        const bool is_batching = impl_->batching.load(std::memory_order_acquire);
+        for (size_t j = 0; j < n; ++j) {
+          auto page = pages[first + j];
+          auto tick = now_ns();
+          held[j] = std::shared_lock<std::shared_mutex>(impl_->locks[f][page]);
+          stats.page_lock_wait_ns += now_ns() - tick;
+          require(page < impl_->initialized_pages[f].load(std::memory_order_acquire), "batch beyond EOF");
+          versions[first + j] = impl_->versions[f][page].load();
+          missed[j] = !impl_->cached(f, page, *buffers[first + j], stats);
+          if (!missed[j])
+            continue;
+          if (is_batching) {
+#ifdef HVS_PROFILE_PHASES
+            ProfileScope wait(stats.detail_profile ? &stats.overlay_lock_ns : nullptr);
+#endif
+            std::lock_guard<std::mutex> lock(impl_->staged_mutex);
+#ifdef HVS_PROFILE_PHASES
+            wait.stop();
+#endif
+            auto found = impl_->staged[f].find(page);
+            if (found != impl_->staged[f].end()) {
+              std::memcpy(buffers[first + j]->data(), found->second->data(), impl_->lengths[f]);
+              ++stats.overlay_reads[f];
+              continue;
+            }
+            if (page >= impl_->batch_initial_pages[f]) {
+              std::memset(buffers[first + j]->data(), 0, impl_->lengths[f]);
+              continue;
+            }
+          }
+          if (impl_->read_cache && impl_->read_cache->file == f) {
+            if (impl_->read_cache->read(page, *buffers[first + j])) {
+              ++stats.shared_cache_hits;
+              continue;
+            }
+            ++stats.shared_cache_misses;
+          }
+          need_pages.push_back(page);
+          need_bufs.push_back(buffers[first + j]);
+        }
+        if (!need_pages.empty()) {
+          if (impl_->page_versions) {
+            impl_->page_versions->current_slots(static_cast<concurrent::PageFile>(f), need_pages, pinned);
+          } else {
+            pinned.reserve(need_pages.size());
+            for (uint64_t p : need_pages)
+              pinned.push_back(p < impl_->initial_maps[f].size() ? impl_->initial_maps[f][p]
+                                                                 : concurrent::PageSlots::Ref{});
+          }
+          for (size_t i = 0; i < need_pages.size(); ++i) {
+            require(bool(pinned[i]), "concurrent page read missing published slot");
+            if (auto staged_buf = pinned[i]->staged()) {
+              std::memcpy(need_bufs[i]->data(), staged_buf->bytes.get(), impl_->lengths[f]);
+              ++stats.overlay_reads[f];
+            } else {
+              phys_reads.emplace_back(pinned[i]->position(), need_bufs[i]->data());
+            }
+          }
+          impl_->read_concurrent_requests(f, phys_reads, stats);
+          pinned.clear();
+        }
+        for (size_t j = 0; j < n; ++j)
+          if (missed[j])
+            impl_->remember(f, pages[first + j], *buffers[first + j], stats);
+        continue;
+      }
+#endif
       static thread_local std::vector<IORequest> requests;
       requests.clear();
       size_t from_media = 0;
@@ -568,6 +820,17 @@ namespace hvs_update {
       ++stats.degree_reservation_retries;
       return false;
     }
+#ifdef HVS_CONCURRENT_QUERY
+    if (impl_->concurrent_mode) {
+      const uint64_t new_ver = impl_->versions[f][page].fetch_add(1, std::memory_order_acq_rel) + 1;
+      impl_->publish_concurrent_write_locked(f, page, buffer, new_ver, stats);
+      auto size = impl_->initialized_pages[f].load();
+      while (size < page + 1 && !impl_->initialized_pages[f].compare_exchange_weak(size, page + 1)) {
+      }
+      commit();
+      return true;
+    }
+#endif
     impl_->write_locked(f, page, buffer, stats);
     auto size = impl_->initialized_pages[f].load();
     while (size < page + 1 && !impl_->initialized_pages[f].compare_exchange_weak(size, page + 1)) {
@@ -647,15 +910,22 @@ namespace hvs_update {
     }
   }
   void PageStore::sync() {
+#ifdef HVS_CONCURRENT_QUERY
+    if (impl_->concurrent_mode) {
+      for (unsigned f = 0; f < file_count; ++f)
+        impl_->backing[f]->sync();
+      return;
+    }
+#endif
     if (!impl_->dram)
       for (unsigned f = 0; f < file_count; ++f)
         require(::fsync(impl_->fd[f]) == 0, "fsync snapshot");
   }
   void PageStore::begin_batch() {
-    require(!impl_->batching, "page batch already active");
+    require(!impl_->batching.load(std::memory_order_acquire), "page batch already active");
     for (unsigned f = 0; f < file_count; ++f)
       impl_->batch_initial_pages[f] = impl_->initialized_pages[f].load(std::memory_order_relaxed);
-    impl_->batching = true;
+    impl_->batching.store(true, std::memory_order_release);
   }
   uint64_t PageStore::begin_read_cache(File file, unsigned percent, IOStats &preload) {
     const auto f = static_cast<unsigned>(file);
@@ -694,13 +964,69 @@ namespace hvs_update {
     return cache->resident[page]->data();
   }
   void PageStore::flush_batch(IOStats &stats, bool concurrent) {
-    require(impl_->batching, "no active page batch");
+    require(impl_->batching.load(std::memory_order_acquire), "no active page batch");
     // The overlay only grows until this barrier. Every aligned Page buffer
     // reserves 8 KiB, even when only 4 KiB is used by a PQ record page.
     for (const auto &file : impl_->staged)
       stats.overlay_peak_bytes += file.size() * page_bytes;
     stats.overlay_peak_pq_bytes = impl_->staged[static_cast<unsigned>(File::pq)].size() * page_bytes;
-    impl_->batching = false;
+#ifdef HVS_CONCURRENT_QUERY
+    if (impl_->concurrent_mode) {
+      require(bool(impl_->page_versions), "flush_batch requires initialized PageVersions");
+      const uint64_t gen = impl_->page_versions->current_generation();
+      // Publish appended coordinates and PQ before topology, writing to COW physical slots.
+      for (auto file : {File::coordinates, File::pq, File::topology}) {
+        const unsigned f = static_cast<unsigned>(file);
+        const auto pfile = static_cast<concurrent::PageFile>(f);
+        struct PendingFlush {
+          uint64_t logical;
+          concurrent::PageSlots::Ref slot;
+          concurrent::PageSlots::Buffer payload;
+        };
+        std::vector<PendingFlush> batch;
+        std::vector<concurrent::PhysicalWrite> writes;
+        batch.reserve(read_batch_pages);
+        writes.reserve(read_batch_pages);
+        auto flush_chunk = [&] {
+          if (batch.empty())
+            return;
+#ifdef HVS_PROFILE_PHASES
+          const auto tick = profile_now();
+#endif
+          impl_->backing[f]->write_pages(writes);
+#ifdef HVS_PROFILE_PHASES
+          stats.write_io_ns[f] += profile_now() - tick;
+#endif
+          stats.write_pages[f] += writes.size();
+          ++stats.write_batches;
+          for (auto &item : batch) {
+            item.slot->mark_written(item.payload);
+            std::unique_lock<std::shared_mutex> lock(impl_->locks[f][item.logical]);
+            const uint64_t expected_ver = impl_->versions[f][item.logical].load(std::memory_order_acquire);
+            require(impl_->page_versions->replace_flushed(gen, pfile, item.logical, expected_ver, std::move(item.slot)),
+                    "replace_flushed failed during batch flush");
+          }
+          batch.clear();
+          writes.clear();
+        };
+        for (const auto &item : impl_->staged[f]) {
+          auto payload = concurrent::PageSlots::make_staged_buffer(item.second->data(), impl_->lengths[f],
+                                                                   impl_->lengths[f]);
+          auto slot = impl_->slots[f].acquire(payload);
+          writes.push_back({slot->position(), payload->bytes.get()});
+          batch.push_back({item.first, std::move(slot), std::move(payload)});
+          if (batch.size() == read_batch_pages)
+            flush_chunk();
+        }
+        flush_chunk();
+        std::lock_guard<std::mutex> lock(impl_->staged_mutex);
+        impl_->staged[f].clear();
+      }
+      impl_->batching.store(false, std::memory_order_release);
+      return;
+    }
+#endif
+    impl_->batching.store(false, std::memory_order_release);
     // Publish appended PQ and coordinates before the corresponding topology.
     for (auto file : {File::coordinates, File::pq, File::topology}) {
       const unsigned f = static_cast<unsigned>(file);
@@ -731,11 +1057,118 @@ namespace hvs_update {
   }
   void PageStore::export_image(File file, const std::string &path) {
     const unsigned f = static_cast<unsigned>(file);
-    require(impl_->dram && !impl_->batching && f < file_count, "export needs a quiescent DRAM image");
+    require(impl_->dram && !impl_->batching.load(std::memory_order_acquire) && f < file_count,
+            "export needs a quiescent DRAM image");
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
+#ifdef HVS_CONCURRENT_QUERY
+    if (impl_->concurrent_mode) {
+      const uint64_t count = impl_->initialized_pages[f].load(std::memory_order_acquire);
+      Page buffer(false);
+      IOStats ignored;
+      for (uint64_t p = 0; p < count; ++p) {
+        read(file, p, buffer, ignored);
+        out.write(reinterpret_cast<const char *>(buffer.data()), impl_->lengths[f]);
+      }
+      require(bool(out), "write concurrent DRAM page image");
+      return;
+    }
+#endif
     out.write(reinterpret_cast<const char *>(impl_->image[f].get()),
               impl_->initialized_pages[f].load() * impl_->lengths[f]);
     require(bool(out), "write DRAM page image");
+  }
+
+#ifdef HVS_CONCURRENT_QUERY
+  bool PageStore::concurrent_mode() const {
+    return impl_->concurrent_mode;
+  }
+  void PageStore::init_versions(std::shared_ptr<const concurrent::Navigation> navigation, uint32_t extent) {
+    require(impl_->concurrent_mode && !impl_->page_versions, "invalid init_versions call");
+    impl_->page_versions = std::make_shared<concurrent::PageVersions>(
+        std::move(impl_->initial_maps[0]), std::move(impl_->initial_maps[1]), std::move(impl_->initial_maps[2]),
+        std::move(navigation), extent);
+  }
+  std::shared_ptr<concurrent::PageVersions> PageStore::versions() const {
+    return impl_->page_versions;
+  }
+  concurrent::PageSlots::Counts PageStore::slot_counts(File file) const {
+    const unsigned f = static_cast<unsigned>(file);
+    require(impl_->concurrent_mode && f < file_count, "slot_counts requires concurrent mode");
+    return impl_->slots[f].counts();
+  }
+  concurrent::PageSlots::Ref PageStore::acquire_physical_slot(File file, concurrent::PageSlots::Buffer staged) {
+    const unsigned f = static_cast<unsigned>(file);
+    require(impl_->concurrent_mode && f < file_count, "acquire_physical_slot requires concurrent mode");
+    return impl_->slots[f].acquire(std::move(staged));
+  }
+  void PageStore::read_physical_slots(File file, const std::vector<concurrent::PhysicalRead> &requests,
+                                      IOStats &stats) const {
+    const unsigned f = static_cast<unsigned>(file);
+    require(impl_->concurrent_mode && f < file_count, "read_physical_slots requires concurrent mode");
+    if (requests.empty())
+      return;
+    std::vector<std::pair<uint64_t, unsigned char *>> phys;
+    phys.reserve(requests.size());
+    for (const auto &req : requests)
+      phys.emplace_back(req.page, req.destination);
+    impl_->read_concurrent_requests(f, phys, stats);
+  }
+  void PageStore::write_physical_slots(File file, const std::vector<concurrent::PhysicalWrite> &requests,
+                                       IOStats &stats) {
+    const unsigned f = static_cast<unsigned>(file);
+    require(impl_->concurrent_mode && f < file_count, "write_physical_slots requires concurrent mode");
+    if (requests.empty())
+      return;
+#ifdef HVS_PROFILE_PHASES
+    const auto tick = profile_now();
+#endif
+    impl_->backing[f]->write_pages(requests);
+#ifdef HVS_PROFILE_PHASES
+    stats.write_io_ns[f] += profile_now() - tick;
+#endif
+    stats.write_pages[f] += requests.size();
+    ++stats.write_batches;
+  }
+  void PageStore::bump_logical_versions(File file, const std::vector<uint64_t> &logical_pages) {
+    const unsigned f = static_cast<unsigned>(file);
+    require(impl_->concurrent_mode && f < file_count, "bump_logical_versions requires concurrent mode");
+    for (uint64_t p : logical_pages) {
+      std::unique_lock<std::shared_mutex> lock(impl_->locks[f][p]);
+      impl_->versions[f][p].fetch_add(1, std::memory_order_release);
+    }
+  }
+  void PageStore::set_initialized_pages(File file, uint64_t page_count) {
+    const unsigned f = static_cast<unsigned>(file);
+    require(impl_->concurrent_mode && f < file_count && page_count <= impl_->capacity[f],
+            "invalid set_initialized_pages");
+    impl_->initialized_pages[f].store(page_count, std::memory_order_release);
+  }
+  uint64_t PageStore::initialized_page_count(File file) const {
+    const unsigned f = static_cast<unsigned>(file);
+    require(f < file_count, "invalid file");
+    return impl_->initialized_pages[f].load(std::memory_order_acquire);
+  }
+  unsigned PageStore::page_length(File file) const {
+    const unsigned f = static_cast<unsigned>(file);
+    require(f < file_count, "invalid file");
+    return impl_->lengths[f];
+  }
+#endif
+
+  void PageStore::reorder_dram_pq(const std::vector<uint32_t> &source_slots) {
+    const unsigned f = static_cast<unsigned>(File::pq);
+    require(impl_->dram && !impl_->batching && !impl_->read_cache,
+            "PQ reorder requires a quiescent uncached DRAM image");
+    const size_t extent = impl_->initialized_pages[f].load() * impl_->lengths[f];
+    constexpr size_t bytes_per_code = 128;
+    require(source_slots.size() <= extent / bytes_per_code, "invalid PQ reorder extent");
+    std::vector<unsigned char> reordered(extent);
+    for (size_t position = 0; position < source_slots.size(); ++position) {
+      require(source_slots[position] < extent / bytes_per_code, "invalid PQ source slot");
+      std::memcpy(reordered.data() + position * bytes_per_code,
+                  impl_->image[f].get() + size_t(source_slots[position]) * bytes_per_code, bytes_per_code);
+    }
+    std::memcpy(impl_->image[f].get(), reordered.data(), extent);
   }
 
   AtomicBitmap::AtomicBitmap(uint32_t capacity) : capacity_(capacity) {
