@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="430" viewBox="0 0 1160 430">
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;fill:#0f172a;}.title{font-size:15px;font-weight:700;}.ptitle{font-size:12.5px;font-weight:600;fill:#1e293b;}.axis{font-size:10.5px;fill:#334155;}.tick{font-size:9.5px;fill:#475569;}.val{font-size:8.8px;font-weight:600;}.leg{font-size:11px;fill:#1e293b;}</style>
+<rect x="0" y="0" width="1160" height="430" fill="#ffffff"/>
+<text x="580.0" y="25" text-anchor="middle" class="title">Per-Update Device Reads and Achieved Update Rate Under Concurrent Query Load (Laion 2M, NVMe3)</text>
+<rect x="467.8" y="37" width="14" height="10" rx="2" fill="#dc2626"/>
+<text x="491.8" y="46" class="leg">G1</text>
+<rect x="516.2" y="37" width="14" height="10" rx="2" fill="#2563eb"/>
+<text x="540.2" y="46" class="leg">G3-final</text>
+<rect x="607.8" y="37" width="14" height="10" rx="2" fill="#16a34a"/>
+<text x="631.8" y="46" class="leg">G3-lite</text>
+<rect x="70" y="90" width="462" height="284" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="301.0" y="80" text-anchor="middle" class="ptitle">O_DIRECT Read Pages per Update Point (Pure Update, 2 Rounds)</text>
+<line x1="70" y1="374.0" x2="532" y2="374.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="64" y="377.5" text-anchor="end" class="tick">0</text>
+<line x1="70" y1="317.2" x2="532" y2="317.2" stroke="#e2e8f0" stroke-width="1"/>
+<text x="64" y="320.7" text-anchor="end" class="tick">520</text>
+<line x1="70" y1="260.4" x2="532" y2="260.4" stroke="#e2e8f0" stroke-width="1"/>
+<text x="64" y="263.9" text-anchor="end" class="tick">1040</text>
+<line x1="70" y1="203.6" x2="532" y2="203.6" stroke="#e2e8f0" stroke-width="1"/>
+<text x="64" y="207.1" text-anchor="end" class="tick">1560</text>
+<line x1="70" y1="146.8" x2="532" y2="146.8" stroke="#e2e8f0" stroke-width="1"/>
+<text x="64" y="150.3" text-anchor="end" class="tick">2080</text>
+<line x1="70" y1="90.0" x2="532" y2="90.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="64" y="93.5" text-anchor="end" class="tick">2600</text>
+<rect x="91.0" y="133.0" width="36.0" height="241.0" rx="2" fill="#dc2626"/>
+<text x="109.0" y="129.0" text-anchor="middle" class="val" style="fill:#dc2626">2206</text>
+<rect x="129.0" y="156.9" width="36.0" height="217.1" rx="2" fill="#2563eb"/>
+<text x="147.0" y="152.9" text-anchor="middle" class="val" style="fill:#2563eb">1988</text>
+<rect x="167.0" y="163.8" width="36.0" height="210.2" rx="2" fill="#16a34a"/>
+<text x="185.0" y="159.8" text-anchor="middle" class="val" style="fill:#16a34a">1924</text>
+<text x="147.0" y="389.0" text-anchor="middle" class="tick">Insert</text>
+<text x="147.0" y="401.0" text-anchor="middle" class="tick">Reads/pt</text>
+<rect x="245.0" y="198.2" width="36.0" height="175.8" rx="2" fill="#dc2626"/>
+<text x="263.0" y="194.2" text-anchor="middle" class="val" style="fill:#dc2626">1610</text>
+<rect x="283.0" y="236.2" width="36.0" height="137.8" rx="2" fill="#2563eb"/>
+<text x="301.0" y="232.2" text-anchor="middle" class="val" style="fill:#2563eb">1262</text>
+<rect x="321.0" y="266.4" width="36.0" height="107.6" rx="2" fill="#16a34a"/>
+<text x="339.0" y="262.4" text-anchor="middle" class="val" style="fill:#16a34a">985</text>
+<text x="301.0" y="389.0" text-anchor="middle" class="tick">Delete</text>
+<text x="301.0" y="401.0" text-anchor="middle" class="tick">Reads/pt</text>
+<rect x="399.0" y="165.6" width="36.0" height="208.4" rx="2" fill="#dc2626"/>
+<text x="417.0" y="161.6" text-anchor="middle" class="val" style="fill:#dc2626">1908</text>
+<rect x="437.0" y="196.5" width="36.0" height="177.5" rx="2" fill="#2563eb"/>
+<text x="455.0" y="192.5" text-anchor="middle" class="val" style="fill:#2563eb">1625</text>
+<rect x="475.0" y="215.1" width="36.0" height="158.9" rx="2" fill="#16a34a"/>
+<text x="493.0" y="211.1" text-anchor="middle" class="val" style="fill:#16a34a">1455</text>
+<text x="455.0" y="389.0" text-anchor="middle" class="tick">Combined</text>
+<text x="455.0" y="401.0" text-anchor="middle" class="tick">Reads/pt</text>
+<text x="25" y="232.0" text-anchor="middle" class="axis" transform="rotate(-90,25,232.0)">Read Pages / Update Pt</text>
+<rect x="615" y="90" width="517" height="284" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="873.5" y="80" text-anchor="middle" class="ptitle">Achieved Combined Update Rate (Target: 57 &amp; 114 pts/s)</text>
+<line x1="615" y1="374.0" x2="1132" y2="374.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="609" y="377.5" text-anchor="end" class="tick">0</text>
+<line x1="615" y1="317.2" x2="1132" y2="317.2" stroke="#e2e8f0" stroke-width="1"/>
+<text x="609" y="320.7" text-anchor="end" class="tick">27</text>
+<line x1="615" y1="260.4" x2="1132" y2="260.4" stroke="#e2e8f0" stroke-width="1"/>
+<text x="609" y="263.9" text-anchor="end" class="tick">54</text>
+<line x1="615" y1="203.6" x2="1132" y2="203.6" stroke="#e2e8f0" stroke-width="1"/>
+<text x="609" y="207.1" text-anchor="end" class="tick">81</text>
+<line x1="615" y1="146.8" x2="1132" y2="146.8" stroke="#e2e8f0" stroke-width="1"/>
+<text x="609" y="150.3" text-anchor="end" class="tick">108</text>
+<line x1="615" y1="90.0" x2="1132" y2="90.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="609" y="93.5" text-anchor="end" class="tick">135</text>
+<line x1="615" y1="254.1" x2="1132" y2="254.1" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="620" y="238.1" text-anchor="start" class="tick" style="fill:#94a3b8;font-weight:600">57 pts/s</text>
+<line x1="615" y1="134.2" x2="1132" y2="134.2" stroke="#475569" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="620" y="130.2" text-anchor="start" class="tick" style="fill:#475569;font-weight:600">114 pts/s</text>
+<rect x="627.2" y="254.7" width="19.3" height="119.3" rx="2" fill="#dc2626"/>
+<text x="636.8" y="250.7" text-anchor="middle" class="val" style="fill:#dc2626">57</text>
+<rect x="648.5" y="254.9" width="19.3" height="119.1" rx="2" fill="#2563eb"/>
+<text x="658.1" y="250.9" text-anchor="middle" class="val" style="fill:#2563eb">57</text>
+<rect x="669.7" y="254.8" width="19.3" height="119.2" rx="2" fill="#16a34a"/>
+<text x="679.3" y="250.8" text-anchor="middle" class="val" style="fill:#16a34a">57</text>
+<text x="658.1" y="389.0" text-anchor="middle" class="tick">57 Pure</text>
+<rect x="713.4" y="255.0" width="19.3" height="119.0" rx="2" fill="#dc2626"/>
+<text x="723.0" y="251.0" text-anchor="middle" class="val" style="fill:#dc2626">57</text>
+<rect x="734.6" y="255.1" width="19.3" height="118.9" rx="2" fill="#2563eb"/>
+<text x="744.2" y="251.1" text-anchor="middle" class="val" style="fill:#2563eb">57</text>
+<rect x="755.9" y="254.9" width="19.3" height="119.1" rx="2" fill="#16a34a"/>
+<text x="765.5" y="250.9" text-anchor="middle" class="val" style="fill:#16a34a">57</text>
+<text x="744.2" y="389.0" text-anchor="middle" class="tick">57+25%</text>
+<rect x="799.5" y="254.9" width="19.3" height="119.1" rx="2" fill="#dc2626"/>
+<text x="809.2" y="250.9" text-anchor="middle" class="val" style="fill:#dc2626">57</text>
+<rect x="820.8" y="255.1" width="19.3" height="118.9" rx="2" fill="#2563eb"/>
+<text x="830.4" y="251.1" text-anchor="middle" class="val" style="fill:#2563eb">57</text>
+<rect x="842.0" y="255.0" width="19.3" height="119.0" rx="2" fill="#16a34a"/>
+<text x="851.7" y="251.0" text-anchor="middle" class="val" style="fill:#16a34a">57</text>
+<text x="830.4" y="389.0" text-anchor="middle" class="tick">57+50%</text>
+<rect x="885.7" y="137.4" width="19.3" height="236.6" rx="2" fill="#dc2626"/>
+<text x="895.3" y="133.4" text-anchor="middle" class="val" style="fill:#dc2626">112</text>
+<rect x="907.0" y="137.7" width="19.3" height="236.3" rx="2" fill="#2563eb"/>
+<text x="916.6" y="133.7" text-anchor="middle" class="val" style="fill:#2563eb">112</text>
+<rect x="928.2" y="137.6" width="19.3" height="236.4" rx="2" fill="#16a34a"/>
+<text x="937.8" y="133.6" text-anchor="middle" class="val" style="fill:#16a34a">112</text>
+<text x="916.6" y="389.0" text-anchor="middle" class="tick">114 Pure</text>
+<rect x="971.9" y="140.1" width="19.3" height="233.9" rx="2" fill="#dc2626"/>
+<text x="981.5" y="136.1" text-anchor="middle" class="val" style="fill:#dc2626">111</text>
+<rect x="993.1" y="140.3" width="19.3" height="233.7" rx="2" fill="#2563eb"/>
+<text x="1002.8" y="136.3" text-anchor="middle" class="val" style="fill:#2563eb">111</text>
+<rect x="1014.4" y="140.0" width="19.3" height="234.0" rx="2" fill="#16a34a"/>
+<text x="1024.0" y="136.0" text-anchor="middle" class="val" style="fill:#16a34a">111</text>
+<text x="1002.8" y="389.0" text-anchor="middle" class="tick">114+25%</text>
+<rect x="1058.0" y="147.0" width="19.3" height="227.0" rx="2" fill="#dc2626"/>
+<text x="1067.7" y="143.0" text-anchor="middle" class="val" style="fill:#dc2626">108</text>
+<rect x="1079.3" y="145.3" width="19.3" height="228.7" rx="2" fill="#2563eb"/>
+<text x="1088.9" y="141.3" text-anchor="middle" class="val" style="fill:#2563eb">109</text>
+<rect x="1100.5" y="138.4" width="19.3" height="235.6" rx="2" fill="#16a34a"/>
+<text x="1110.2" y="134.4" text-anchor="middle" class="val" style="fill:#16a34a">112</text>
+<text x="1088.9" y="389.0" text-anchor="middle" class="tick">114+50%</text>
+<text x="570" y="232.0" text-anchor="middle" class="axis" transform="rotate(-90,570,232.0)">Actual Update Rate (pts/s)</text>
+</svg>
