@@ -370,6 +370,12 @@ namespace hvs_update::concurrent {
     aio_write_batch(fd_, io);
   }
 
+  void SlotBackingFile::preallocate(uint64_t target_pages) {
+    if (dram_ || read_only_ || target_pages == 0)
+      return;
+    ensure_file_bytes(target_pages * page_bytes_);
+  }
+
   void SlotBackingFile::sync() {
     if (!dram_ && fd_ >= 0)
       require(::fsync(fd_) == 0, "SlotBackingFile fsync failed");

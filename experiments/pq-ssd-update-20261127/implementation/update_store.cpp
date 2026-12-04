@@ -1190,6 +1190,12 @@ namespace hvs_update {
       return impl_->slots[f].counts().extent * uint64_t(impl_->lengths[f]);
     return impl_->backing[f]->allocated_bytes();
   }
+  void PageStore::preallocate_backing(File file, uint64_t target_pages) {
+    const unsigned f = static_cast<unsigned>(file);
+    require(impl_->concurrent_mode && f < file_count, "preallocate_backing requires concurrent mode");
+    if (!impl_->dram)
+      impl_->backing[f]->preallocate(target_pages);
+  }
 #endif
 
   void PageStore::reorder_dram_pq(const std::vector<uint32_t> &source_slots) {

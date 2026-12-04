@@ -68,6 +68,7 @@ namespace hvs_update::concurrent {
 
     void read_pages(const std::vector<std::pair<uint64_t, unsigned char *>> &requests) const;
     void write_pages(const std::vector<PhysicalWrite> &requests);
+    void preallocate(uint64_t target_pages);
     void sync();
 
    private:

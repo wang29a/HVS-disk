@@ -271,6 +271,8 @@ namespace {
     unsigned refresh_max_threads = 0;
     unsigned refresh_chunk_groups = 0;
     double refresh_rate = 0.0;
+    bool repack_prealloc = false;
+    double repack_write_mib_s = 0.0;
     unsigned pq_page_kib = 4;
     unsigned coord_page_kib = 8;
     double target_qps = 100.0;
@@ -358,6 +360,10 @@ namespace {
         cfg.refresh_chunk_groups = static_cast<unsigned>(std::stoul(next()));
       else if (arg == "--refresh-rate")
         cfg.refresh_rate = std::stod(next());
+      else if (arg == "--repack-prealloc")
+        cfg.repack_prealloc = std::stoi(next()) != 0;
+      else if (arg == "--repack-write-mib-s")
+        cfg.repack_write_mib_s = std::stod(next());
       else if (arg == "--pq-page-kib")
         cfg.pq_page_kib = static_cast<unsigned>(std::stoul(next()));
       else if (arg == "--coord-page-kib")
@@ -393,6 +399,8 @@ namespace {
     opt.refresh_max_threads = cfg.refresh_max_threads;
     opt.refresh_chunk_groups = cfg.refresh_chunk_groups;
     opt.refresh_rate_rows_per_s = cfg.refresh_rate;
+    opt.repack_prealloc_pq = cfg.repack_prealloc;
+    opt.repack_write_mib_per_s = cfg.repack_write_mib_s;
     opt.update_cpus = parse_cpu_list(cfg.update_cpus_spec);
     opt.report_delete_indegree = true;
     opt.uniform_update_simd = true;

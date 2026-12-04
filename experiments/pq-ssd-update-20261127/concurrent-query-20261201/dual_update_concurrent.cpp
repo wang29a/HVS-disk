@@ -774,16 +774,32 @@ namespace hvs_update {
     batch.reserve(read_batch_pages);
     writes.reserve(read_batch_pages);
 
+    if (options_.repack_prealloc_pq) {
+      const auto pq_slots = store_->slot_counts(File::pq);
+      store_->preallocate_backing(File::pq, pq_slots.extent + new_pq_pages);
+    }
+
+    const auto write_t0 = std::chrono::steady_clock::now();
+    uint64_t write_bytes_done = 0;
     auto flush_repack = [&] {
       if (batch.empty())
         return;
       store_->write_physical_slots(File::pq, writes, stats);
+      write_bytes_done += uint64_t(batch.size()) * pq_bytes;
       for (auto &item : batch) {
         item.slot->mark_written(item.payload);
         draft.replace(concurrent::PageFile::pq, item.logical, std::move(item.slot));
       }
       batch.clear();
       writes.clear();
+      if (options_.repack_write_mib_per_s > 0.0) {
+        const double target_s = (double(write_bytes_done) / (1024.0 * 1024.0)) / options_.repack_write_mib_per_s;
+        const auto target_tp = write_t0 + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                                              std::chrono::duration<double>(target_s));
+        const auto now_tp = std::chrono::steady_clock::now();
+        if (target_tp > now_tp)
+          std::this_thread::sleep_until(target_tp);
+      }
     };
 
     for (uint64_t p = 0; p < new_pq_pages; ++p) {

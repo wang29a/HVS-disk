@@ -608,6 +608,13 @@ namespace hvs_update {
                                          pages(options_.max_points, coord_per_page_), pages(pq_capacity, pq_per_page_)},
         options_.dram, options_.pq_page_bytes, options_.read_only_coordinates, options_.concurrent_query,
         options_.coord_page_bytes);
+#ifdef HVS_CONCURRENT_QUERY
+    if (options_.concurrent_query && options_.repack_prealloc_pq) {
+      const uint64_t init_pq_pages = pages(initial_, pq_per_page_);
+      // Pre-materialize double-buffer PQ extent at startup to avoid first-repack allocation stalls.
+      store_->preallocate_backing(File::pq, init_pq_pages * 2 + 1024);
+    }
+#endif
     IOStats stats;
     Context context(*store_, stats);
     require(options_.pq_cache_percent == 0 || options_.pq_cache_percent == 5 || options_.pq_cache_percent == 20,

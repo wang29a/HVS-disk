@@ -64,6 +64,8 @@ namespace hvs_update {
     unsigned refresh_max_threads = 0;
     unsigned refresh_chunk_groups = 0;
     double refresh_rate_rows_per_s = 0.0;
+    bool repack_prealloc_pq = false;
+    double repack_write_mib_per_s = 0.0;
     unsigned pq_page_bytes = page_bytes;
     unsigned coord_page_bytes = page_bytes;
     std::string pq_hot_ids, pq_order, initial_tags, center_state, initial_deleted;

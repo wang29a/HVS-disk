@@ -173,6 +173,7 @@ class PrivatePageCache {
     uint64_t initialized_page_count(File file) const;
     unsigned page_length(File file) const;
     uint64_t backing_bytes(File file) const;
+    void preallocate_backing(File file, uint64_t target_pages);
 #endif
 
    private:
