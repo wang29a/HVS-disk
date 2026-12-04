@@ -6,6 +6,8 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <shared_mutex>
@@ -93,10 +95,13 @@ namespace hvs_update::concurrent {
   };
 
   class PageVersions {
+    struct RetireQueue;
     struct Epoch {
       Epoch(uint64_t id, std::array<PageMap, kPageFileCount> pages,
             std::array<std::vector<uint64_t>, kPageFileCount> page_versions,
-            std::shared_ptr<const Navigation> navigation, uint32_t extent);
+            std::shared_ptr<const Navigation> navigation, uint32_t extent,
+            std::shared_ptr<RetireQueue> retire_queue);
+      ~Epoch();
       const uint64_t id;
       uint64_t revision = 0;
       mutable std::shared_mutex mutex;
@@ -104,9 +109,41 @@ namespace hvs_update::concurrent {
       std::array<std::vector<uint64_t>, kPageFileCount> page_versions;
       std::shared_ptr<const Navigation> navigation;
       uint32_t extent;
+      std::shared_ptr<RetireQueue> retire_queue;
     };
 
    public:
+    // Holds the retired Epoch alive after publish_with_lease() until the caller
+    // finishes post-publish metadata cleanup and calls arm_retire(callback).
+    // Callbacks execute in strict generation FIFO order only after this Epoch
+    // and every earlier Epoch have zero remaining QueryView holders.
+    class EpochLease {
+     public:
+      EpochLease() = default;
+      EpochLease(EpochLease &&) noexcept = default;
+      EpochLease &operator=(EpochLease &&) noexcept = default;
+      EpochLease(const EpochLease &) = delete;
+      EpochLease &operator=(const EpochLease &) = delete;
+      ~EpochLease();
+      explicit operator bool() const noexcept {
+        return epoch_ != nullptr;
+      }
+      bool valid() const noexcept {
+        return epoch_ != nullptr;
+      }
+      uint64_t retired_generation() const noexcept {
+        return epoch_ ? epoch_->id : 0;
+      }
+      // Attach a callback to run once this retired Epoch (and all older Epochs)
+      // have no active QueryView holders, then release this lease.
+      void arm_retire(std::function<void()> callback);
+
+     private:
+      friend class PageVersions;
+      EpochLease(std::shared_ptr<const Epoch> epoch, std::shared_ptr<RetireQueue> queue);
+      std::shared_ptr<const Epoch> epoch_;
+      std::shared_ptr<RetireQueue> queue_;
+    };
     class QueryView {
      public:
       uint64_t generation() const noexcept {
@@ -164,6 +201,9 @@ namespace hvs_update::concurrent {
     // Atomically publishes draft if no point/page publication or batch publication
     // occurred since draft() was created. False leaves current epoch and draft unchanged.
     bool publish(Draft &&draft);
+    // Same as publish(), returning an EpochLease pinning the retired Epoch until the caller
+    // finishes post-publish cleanup and calls arm_retire(callback). Invalid lease on conflict.
+    EpochLease publish_with_lease(Draft &&draft);
 
     // Publish a single logical page update with monotonic version validation.
     // Must be called under the caller's logical page write lock or with a unique
@@ -191,8 +231,11 @@ namespace hvs_update::concurrent {
         stats->slot_publish_wait_ns += steady_now_ns() - root_t0;
         ++stats->slot_publish_calls;
       }
-      if (current_->id != generation)
+      if (current_->id != generation) {
+        if (stats)
+          ++stats->page_version_rejects;
         return false;
+      }
       const uint64_t epoch_t0 = stats ? steady_now_ns() : 0;
       std::unique_lock<std::shared_mutex> lock(current_->mutex);
       if (stats) {
@@ -205,8 +248,11 @@ namespace hvs_update::concurrent {
       for (const auto &change : changes) {
         if (change.version != 0) {
           const auto &vers = current_->page_versions[static_cast<size_t>(change.file)];
-          if (change.logical < vers.size() && change.version <= vers[change.logical])
+          if (change.logical < vers.size() && change.version <= vers[change.logical]) {
+            if (stats)
+              ++stats->page_version_rejects;
             return false;
+          }
         }
       }
       // All potentially throwing preparations precede any change to a slot.
@@ -231,6 +277,7 @@ namespace hvs_update::concurrent {
     static void validate_point(std::vector<PageChange> &changes, const std::shared_ptr<const Navigation> &navigation);
     static void prepare_point(Epoch &epoch, const std::vector<PageChange> &changes);
     mutable std::mutex root_mutex_;
+    std::shared_ptr<RetireQueue> retire_queue_;
     std::shared_ptr<Epoch> current_;
   };
 

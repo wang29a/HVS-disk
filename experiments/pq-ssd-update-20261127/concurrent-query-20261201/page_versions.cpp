@@ -122,11 +122,79 @@ namespace hvs_update::concurrent {
     return {pool_->free_next.size(), pool_->live, pool_->free_next.size() - pool_->live};
   }
 
+  struct PageVersions::RetireQueue {
+    struct Entry {
+      uint64_t gen;
+      std::weak_ptr<const Epoch> epoch;
+      std::function<void()> callback;
+    };
+    std::mutex mutex;
+    std::deque<Entry> entries;
+
+    void enqueue(uint64_t gen, std::weak_ptr<const Epoch> epoch) {
+      std::lock_guard<std::mutex> lock(mutex);
+      entries.push_back({gen, std::move(epoch), {}});
+    }
+
+    void attach_callback(uint64_t gen, std::function<void()> cb) {
+      std::lock_guard<std::mutex> lock(mutex);
+      for (auto &e : entries) {
+        if (e.gen == gen) {
+          e.callback = std::move(cb);
+          return;
+        }
+      }
+      throw std::logic_error("retire queue missing generation for EpochLease");
+    }
+
+    void drain() {
+      std::vector<std::function<void()>> ready;
+      {
+        std::lock_guard<std::mutex> lock(mutex);
+        while (!entries.empty() && entries.front().epoch.expired()) {
+          if (entries.front().callback)
+            ready.push_back(std::move(entries.front().callback));
+          entries.pop_front();
+        }
+      }
+      for (auto &cb : ready)
+        cb();
+    }
+  };
+
   PageVersions::Epoch::Epoch(uint64_t id_, std::array<PageMap, kPageFileCount> pages_,
                              std::array<std::vector<uint64_t>, kPageFileCount> page_versions_,
-                             std::shared_ptr<const Navigation> navigation_, uint32_t extent_)
+                             std::shared_ptr<const Navigation> navigation_, uint32_t extent_,
+                             std::shared_ptr<RetireQueue> retire_queue_)
       : id(id_), pages(std::move(pages_)), page_versions(std::move(page_versions_)), navigation(std::move(navigation_)),
-        extent(extent_) {
+        extent(extent_), retire_queue(std::move(retire_queue_)) {
+  }
+
+  PageVersions::Epoch::~Epoch() {
+    if (retire_queue)
+      retire_queue->drain();
+  }
+
+  PageVersions::EpochLease::EpochLease(std::shared_ptr<const Epoch> epoch, std::shared_ptr<RetireQueue> queue)
+      : epoch_(std::move(epoch)), queue_(std::move(queue)) {
+  }
+
+  PageVersions::EpochLease::~EpochLease() {
+    auto q = std::move(queue_);
+    epoch_.reset();
+    if (q)
+      q->drain();
+  }
+
+  void PageVersions::EpochLease::arm_retire(std::function<void()> callback) {
+    if (!epoch_ || !queue_)
+      throw std::logic_error("cannot arm_retire on an empty EpochLease");
+    const uint64_t gen = epoch_->id;
+    auto q = std::move(queue_);
+    if (callback)
+      q->attach_callback(gen, std::move(callback));
+    epoch_.reset();
+    q->drain();
   }
 
   PageVersions::QueryView::QueryView(std::shared_ptr<const Epoch> epoch, std::shared_ptr<const Navigation> navigation)
@@ -190,7 +258,9 @@ namespace hvs_update::concurrent {
     std::array<std::vector<uint64_t>, kPageFileCount> versions;
     for (size_t i = 0; i < kPageFileCount; ++i)
       versions[i].assign(maps[i].size(), 0);
-    current_ = std::make_shared<Epoch>(0, std::move(maps), std::move(versions), std::move(navigation), extent);
+    retire_queue_ = std::make_shared<RetireQueue>();
+    current_ = std::make_shared<Epoch>(0, std::move(maps), std::move(versions), std::move(navigation), extent,
+                                       retire_queue_);
   }
 
   PageVersions::QueryView PageVersions::pin() const {
@@ -298,11 +368,12 @@ namespace hvs_update::concurrent {
       base = current_;
     }
     std::shared_lock<std::shared_mutex> lock(base->mutex);
-    auto next = std::make_shared<Epoch>(base->id + 1, base->pages, base->page_versions, base->navigation, base->extent);
+    auto next = std::make_shared<Epoch>(base->id + 1, base->pages, base->page_versions, base->navigation, base->extent,
+                                        retire_queue_);
     return Draft(base, base->revision, std::move(next));
   }
 
-  bool PageVersions::publish(Draft &&draft) {
+  PageVersions::EpochLease PageVersions::publish_with_lease(Draft &&draft) {
     if (!draft.next_)
       throw std::invalid_argument("draft has already been published");
     for (size_t fi = 0; fi < kPageFileCount; ++fi) {
@@ -310,6 +381,7 @@ namespace hvs_update::concurrent {
         if (!slot)
           throw std::invalid_argument("draft contains an unpublished page hole");
     }
+    std::shared_ptr<const Epoch> retired;
     {
       auto *stats = tls_lock_stats();
       const uint64_t root_t0 = stats ? steady_now_ns() : 0;
@@ -318,15 +390,23 @@ namespace hvs_update::concurrent {
         stats->slot_publish_wait_ns += steady_now_ns() - root_t0;
         ++stats->slot_publish_calls;
       }
-      if (current_ != draft.base_ || current_->revision != draft.revision_)
-        return false;
+      if (current_ != draft.base_ || current_->revision != draft.revision_) {
+        if (stats)
+          ++stats->page_version_rejects;
+        return EpochLease{};
+      }
+      retired = current_;
+      retire_queue_->enqueue(retired->id, retired);
       current_.swap(draft.next_);
     }
-    // Drop the old map outside the short critical section. In-flight queries
-    // retain their own reference, including leases on its physical slots.
     draft.base_.reset();
     draft.next_.reset();
-    return true;
+    return EpochLease(std::move(retired), retire_queue_);
+  }
+
+  bool PageVersions::publish(Draft &&draft) {
+    auto lease = publish_with_lease(std::move(draft));
+    return lease.valid();
   }
 
   bool PageVersions::publish_page(uint64_t generation, PageFile file, uint64_t logical, uint64_t new_version,
@@ -340,8 +420,11 @@ namespace hvs_update::concurrent {
       stats->slot_publish_wait_ns += steady_now_ns() - root_t0;
       ++stats->slot_publish_calls;
     }
-    if (current_->id != generation)
+    if (current_->id != generation) {
+      if (stats)
+        ++stats->page_version_rejects;
       return false;
+    }
     const uint64_t epoch_t0 = stats ? steady_now_ns() : 0;
     std::unique_lock<std::shared_mutex> lock(current_->mutex);
     if (stats) {
@@ -351,8 +434,11 @@ namespace hvs_update::concurrent {
     const size_t fi = index(file);
     auto &map = current_->pages[fi];
     auto &vers = current_->page_versions[fi];
-    if (logical < vers.size() && new_version <= vers[logical])
+    if (logical < vers.size() && new_version <= vers[logical]) {
+      if (stats)
+        ++stats->page_version_rejects;
       return false;
+    }
     if (logical >= map.size()) {
       const size_t needed = static_cast<size_t>(logical + 1);
       if (needed > map.capacity()) {
@@ -382,8 +468,11 @@ namespace hvs_update::concurrent {
       stats->slot_publish_wait_ns += steady_now_ns() - root_t0;
       ++stats->slot_publish_calls;
     }
-    if (current_->id != generation)
+    if (current_->id != generation) {
+      if (stats)
+        ++stats->page_version_rejects;
       return false;
+    }
     const uint64_t epoch_t0 = stats ? steady_now_ns() : 0;
     std::unique_lock<std::shared_mutex> lock(current_->mutex);
     if (stats) {
@@ -393,8 +482,11 @@ namespace hvs_update::concurrent {
     const size_t fi = index(file);
     auto &map = current_->pages[fi];
     auto &vers = current_->page_versions[fi];
-    if (logical >= map.size() || vers[logical] != expected_version)
+    if (logical >= map.size() || vers[logical] != expected_version) {
+      if (stats)
+        ++stats->page_version_rejects;
       return false;
+    }
     map[logical].swap(flushed_slot);
     ++current_->revision;
     return true;

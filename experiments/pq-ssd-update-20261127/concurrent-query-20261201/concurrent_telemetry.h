@@ -24,6 +24,7 @@ namespace hvs_update::concurrent {
     uint64_t incoming_calls = 0;
     uint64_t query_total_ns = 0;
     uint64_t query_count = 0;
+    uint64_t page_version_rejects = 0;
 
     void add(const LockWaitStats &other) noexcept {
       epoch_read_wait_ns += other.epoch_read_wait_ns;
@@ -38,6 +39,7 @@ namespace hvs_update::concurrent {
       incoming_calls += other.incoming_calls;
       query_total_ns += other.query_total_ns;
       query_count += other.query_count;
+      page_version_rejects += other.page_version_rejects;
     }
   };
 

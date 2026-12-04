@@ -232,6 +232,39 @@ namespace hvs_update {
     return store_->versions()->current_page_count(static_cast<concurrent::PageFile>(file));
   }
 
+  size_t DualUpdate::reclaimed_free_count() const {
+    if (!reclaim_pool_)
+      return 0;
+    std::lock_guard<std::mutex> lock(reclaim_pool_->mutex);
+    return reclaim_pool_->free_ids.size();
+  }
+
+  uint64_t DualUpdate::reclaimed_pending_count() const {
+    return reclaim_pool_ ? reclaim_pool_->pending_count.load(std::memory_order_acquire) : 0;
+  }
+
+  uint64_t DualUpdate::reclaimed_reused_total() const {
+    return reclaim_pool_ ? reclaim_pool_->total_reused.load(std::memory_order_acquire) : 0;
+  }
+
+  uint64_t DualUpdate::reclaimed_total() const {
+    return reclaim_pool_ ? reclaim_pool_->total_reclaimed.load(std::memory_order_acquire) : 0;
+  }
+
+  std::array<uint64_t, file_count> DualUpdate::backing_file_bytes() const {
+    return {store_->backing_bytes(File::topology), store_->backing_bytes(File::coordinates),
+            store_->backing_bytes(File::pq)};
+  }
+
+  uint32_t DualUpdate::live_points() const {
+    const uint32_t n = allocated();
+    uint32_t live = 0;
+    for (uint32_t id = 0; id < n; ++id)
+      if (committed_.test(id) && !deleted_.test(id))
+        ++live;
+    return live;
+  }
+
   std::vector<QueryResult> DualUpdate::search_concurrent(const float *x, const float *y, float alpha, unsigned k,
                                                          unsigned L, unsigned rerank, QueryWork &work) {
     require(!failed_batch_, "query after failed update batch");
@@ -361,7 +394,8 @@ namespace hvs_update {
       const float a = query_distance_->compare(x, xy, d1_);
       const float b = query_distance_->compare(y, xy + d1_, d2_);
       result.push_back(
-          {id, tags_[id], alpha * std::sqrt(std::max(0.f, a)) + (1.f - alpha) * std::sqrt(std::max(0.f, b))});
+          {id, tags_[id].load(std::memory_order_acquire),
+           alpha * std::sqrt(std::max(0.f, a)) + (1.f - alpha) * std::sqrt(std::max(0.f, b))});
       ++work.exact_evaluations;
     }
     std::sort(result.begin(), result.end(), [](const QueryResult &a, const QueryResult &b) {
@@ -543,7 +577,60 @@ namespace hvs_update {
       if (concurrent_hooks_ && concurrent_hooks_->before_draft_publish)
         concurrent_hooks_->before_draft_publish(draft.base_generation());
 
-      require(store_->versions()->publish(std::move(draft)), "consolidate draft publish conflict");
+      auto old_lease = store_->versions()->publish_with_lease(std::move(draft));
+      require(old_lease.valid(), "consolidate draft publish conflict");
+
+      // Collect the exact set of deleted IDs newly consolidated by this batch before marking consolidated_.
+      std::vector<uint32_t> newly_consolidated;
+      if (options_.reclaim_slots) {
+        for (uint32_t id = 0; id < n; ++id)
+          if (committed_.test(id) && dead(id) && !consolidated(id))
+            newly_consolidated.push_back(id);
+      }
+
+      // Post-publish metadata commit (old generation stays pinned by old_lease until arm_retire).
+      txn.commit();
+      update_incoming(pending.reverse, stats);
+      for (const auto &[id, mask] : pending.refresh)
+        stale_masks_[id].store(mask, std::memory_order_relaxed);
+      if (stale_masks_) {
+        for (uint32_t id : newly_consolidated)
+          stale_masks_[id].store(0, std::memory_order_release);
+      }
+      store_->bump_logical_versions(File::topology, modified_pages);
+
+      for (uint32_t id = 0; id < n; ++id)
+        if (dead(id))
+          consolidated_[id].store(true, std::memory_order_release);
+      merged_count_.store(frozen_count, std::memory_order_release);
+
+      if (options_.reclaim_slots && !newly_consolidated.empty()) {
+        // Verify Condition 3: incoming table, stale masks, and indegree ledger have zero residuals.
+        for (uint32_t id : newly_consolidated) {
+          require(ledger_.count(id) == 0, "reclaimed slot still has positive indegree");
+          if (stale_masks_)
+            require(stale_masks_[id].load(std::memory_order_acquire) == 0, "reclaimed slot still has stale mask");
+        }
+        if (!incoming_.empty()) {
+          std::lock_guard<std::mutex> ilock(incoming_mutex_);
+          for (uint32_t id : newly_consolidated)
+            require(incoming_[id].empty(), "reclaimed slot still has incoming neighbors");
+        }
+        auto pool = reclaim_pool_;
+        const size_t batch_sz = newly_consolidated.size();
+        pool->pending_count.fetch_add(batch_sz, std::memory_order_release);
+        // Condition 1 (batch switched) + Condition 3 (residuals cleared) are done;
+        // arm_retire defers entry into free_ids until Condition 2 (all pre-switch queries finish).
+        old_lease.arm_retire([pool = std::move(pool), ids = std::move(newly_consolidated)]() {
+          {
+            std::lock_guard<std::mutex> rlock(pool->mutex);
+            for (uint32_t id : ids)
+              pool->free_ids.push_back(id);
+          }
+          pool->pending_count.fetch_sub(ids.size(), std::memory_order_release);
+          pool->total_reclaimed.fetch_add(ids.size(), std::memory_order_release);
+        });
+      }
     } catch (...) {
       center1_ = saved_center1;
       center2_ = saved_center2;
@@ -556,18 +643,6 @@ namespace hvs_update {
       has_active_repair_frontier_ = saved_has_active;
       throw;
     }
-
-    // Post-publish metadata commit (old generation stays untouched for in-flight queries).
-    txn.commit();
-    update_incoming(pending.reverse, stats);
-    for (const auto &[id, mask] : pending.refresh)
-      stale_masks_[id].store(mask, std::memory_order_relaxed);
-    store_->bump_logical_versions(File::topology, modified_pages);
-
-    for (uint32_t id = 0; id < n; ++id)
-      if (dead(id))
-        consolidated_[id].store(true, std::memory_order_release);
-    merged_count_.store(frozen_count, std::memory_order_release);
 #ifdef HVS_PROFILE_PHASES
     stats.consolidate_entry_ns += profile_now() - entry_begin;
 #endif
@@ -582,16 +657,27 @@ namespace hvs_update {
     std::unique_lock<std::shared_mutex> merge(merge_mutex_);
 
     const uint32_t n = allocated();
-    const uint64_t new_slot_count = uint64_t(n) + extra_tail_slots;
+    const bool skip_deleted = options_.reclaim_slots;
+    uint32_t live_count = 0;
+    if (skip_deleted) {
+      for (uint32_t id = 0; id < n; ++id)
+        if (committed_.test(id) && !deleted_.test(id))
+          ++live_count;
+    } else {
+      live_count = n;
+    }
+    const uint64_t new_slot_count = uint64_t(live_count) + extra_tail_slots;
     require(new_slot_count <= options_.max_points, "repack_pq extra_tail_slots exceeds max_points");
 
     IOStats ignored;
     const auto graph = audit_topology(ignored);
     std::vector<uint32_t> order;
-    order.reserve(n);
+    order.reserve(live_count);
     std::vector<uint8_t> seen(n, 0);
     auto visit = [&](uint32_t id) {
       require(id < seen.size(), "invalid BFS ID during online PQ repack");
+      if (skip_deleted && (!committed_.test(id) || deleted_.test(id)))
+        return;
       if (!seen[id]) {
         seen[id] = 1;
         order.push_back(id);
@@ -610,7 +696,7 @@ namespace hvs_update {
       visit(id);
       drain();
     }
-    require(order.size() == n, "online PQ repack BFS count mismatch");
+    require(order.size() == live_count, "online PQ repack BFS count mismatch");
 
     // Read current PQ image into a temporary buffer in batches.
     const uint64_t old_pq_pages = store_->initialized_page_count(File::pq);
@@ -638,14 +724,14 @@ namespace hvs_update {
     }
 
     // Build new PQ position map and repacked PQ pages.
-    // BFS codes occupy [0, n), with optional zeroed trailing slots [n, n + extra_tail_slots)
-    // so page-map growth and shrink are both safely exercised without slot collisions.
+    // When reclaim_slots is enabled, only live nodes occupy [0, live_count);
+    // reclaimed/deleted IDs get contiguous tail slots [live_count, n) in FIFO pop order
+    // so subsequent reused inserts append sequentially without modifying published_pq_positions_.
     auto new_pos = std::make_shared<std::vector<uint32_t>>(options_.max_points);
-    for (uint32_t id = n; id < options_.max_points; ++id)
-      (*new_pos)[id] = id;
     const uint64_t new_pq_pages = page_count_for(new_slot_count, pq_per_page_);
     std::vector<unsigned char> new_pq_data(new_pq_pages * pq_bytes, 0);
-    for (uint32_t rank = 0; rank < n; ++rank) {
+    std::vector<uint8_t> assigned(options_.max_points, 0);
+    for (uint32_t rank = 0; rank < live_count; ++rank) {
       const uint32_t id = order[rank];
       const uint32_t old_slot = pq_position(id);
       const uint32_t dst_slot = rank;
@@ -653,7 +739,27 @@ namespace hvs_update {
       require(size_t(dst_slot + 1) * 128 <= new_pq_data.size(), "new PQ slot out of bounds");
       std::memcpy(new_pq_data.data() + size_t(dst_slot) * 128, old_pq_data.data() + size_t(old_slot) * 128, 128);
       (*new_pos)[id] = dst_slot;
+      assigned[id] = 1;
     }
+    uint32_t tail_slot = live_count;
+    if (skip_deleted && reclaim_pool_) {
+      std::lock_guard<std::mutex> rlock(reclaim_pool_->mutex);
+      for (uint32_t fid : reclaim_pool_->free_ids) {
+        if (fid < n && !assigned[fid]) {
+          (*new_pos)[fid] = tail_slot++;
+          assigned[fid] = 1;
+        }
+      }
+    }
+    for (uint32_t id = 0; id < n; ++id) {
+      if (!assigned[id]) {
+        (*new_pos)[id] = tail_slot++;
+        assigned[id] = 1;
+      }
+    }
+    for (uint32_t id = n; id < options_.max_points; ++id)
+      (*new_pos)[id] = tail_slot++;
+    require(tail_slot == options_.max_points, "bijective PQ position assignment mismatch");
 
     auto draft = store_->versions()->draft();
     draft.resize(concurrent::PageFile::pq, new_pq_pages);

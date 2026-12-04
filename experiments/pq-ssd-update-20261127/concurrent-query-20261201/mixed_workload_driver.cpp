@@ -250,6 +250,7 @@ namespace {
     std::string l_list_spec = "30,40,50,60,70,80,90,100,120,140,160,180,200";
     bool dram = false;
     bool concurrent_query = true;
+    bool reclaim_slots = false;
     bool only_insert = false;
     bool only_delete = false;
     bool r5_trace = false;
@@ -267,7 +268,11 @@ namespace {
     unsigned window_sec = 10;
     unsigned refresh_every = 5;
     unsigned refresh_min_stale = 3;
+    unsigned refresh_max_threads = 0;
+    unsigned refresh_chunk_groups = 0;
+    double refresh_rate = 0.0;
     unsigned pq_page_kib = 4;
+    unsigned coord_page_kib = 8;
     double target_qps = 100.0;
     double update_rate = 0.0;  // <= 0 means unlimited (Step C); > 0 enables token-bucket pacing (pts/s)
     double probe_qps = 20.0;
@@ -313,6 +318,8 @@ namespace {
         cfg.dram = std::stoi(next()) != 0;
       else if (arg == "--concurrent-query")
         cfg.concurrent_query = std::stoi(next()) != 0;
+      else if (arg == "--reclaim-slots")
+        cfg.reclaim_slots = std::stoi(next()) != 0;
       else if (arg == "--only-insert")
         cfg.only_insert = true;
       else if (arg == "--only-delete")
@@ -345,8 +352,16 @@ namespace {
         cfg.refresh_every = static_cast<unsigned>(std::stoul(next()));
       else if (arg == "--refresh-min-stale")
         cfg.refresh_min_stale = static_cast<unsigned>(std::stoul(next()));
+      else if (arg == "--refresh-max-threads")
+        cfg.refresh_max_threads = static_cast<unsigned>(std::stoul(next()));
+      else if (arg == "--refresh-chunk-groups")
+        cfg.refresh_chunk_groups = static_cast<unsigned>(std::stoul(next()));
+      else if (arg == "--refresh-rate")
+        cfg.refresh_rate = std::stod(next());
       else if (arg == "--pq-page-kib")
         cfg.pq_page_kib = static_cast<unsigned>(std::stoul(next()));
+      else if (arg == "--coord-page-kib")
+        cfg.coord_page_kib = static_cast<unsigned>(std::stoul(next()));
       else if (arg == "--target-qps")
         cfg.target_qps = std::stod(next());
       else if (arg == "--update-rate")
@@ -374,6 +389,10 @@ namespace {
     opt.exact_reprune = true;
     opt.dram = cfg.dram;
     opt.concurrent_query = cfg.concurrent_query;
+    opt.reclaim_slots = cfg.reclaim_slots;
+    opt.refresh_max_threads = cfg.refresh_max_threads;
+    opt.refresh_chunk_groups = cfg.refresh_chunk_groups;
+    opt.refresh_rate_rows_per_s = cfg.refresh_rate;
     opt.update_cpus = parse_cpu_list(cfg.update_cpus_spec);
     opt.report_delete_indegree = true;
     opt.uniform_update_simd = true;
@@ -383,6 +402,7 @@ namespace {
     opt.repair_parallel_plan = true;
     opt.repair_batch_writes = true;
     opt.pq_page_bytes = cfg.pq_page_kib * 1024;
+    opt.coord_page_bytes = cfg.coord_page_kib * 1024;
     opt.pq_order = cfg.pq_order;
     opt.center_state = cfg.center_state;
     const bool is_g3 = cfg.method == "G3-final" || cfg.method == "G3-lite";
@@ -415,9 +435,56 @@ namespace {
         << ",\"deletion_ms\":" << (double(s.deletion_wait_ns) / 1e6)
         << ",\"deletion_pct\":" << pct(s.deletion_wait_ns)
         << ",\"incoming_ms\":" << (double(s.incoming_wait_ns) / 1e6)
-        << ",\"incoming_pct\":" << pct(s.incoming_wait_ns) << "}";
+        << ",\"incoming_pct\":" << pct(s.incoming_wait_ns)
+        << ",\"page_version_rejects\":" << s.page_version_rejects << "}";
     return oss.str();
   }
+
+  // Samples /proc/self/statm every 50 ms during a switch/refresh/repack window to record peak RSS.
+  struct RssWindowResult {
+    double before_mib = 0.0;
+    double peak_mib = 0.0;
+    double after_mib = 0.0;
+  };
+
+  class RssPeakTracker {
+   public:
+    RssPeakTracker() : before_(current_rss_mib()), peak_(before_) {
+      sampler_ = std::thread([this]() {
+        while (!stop_.load(std::memory_order_acquire)) {
+          const double cur = current_rss_mib();
+          double prev = peak_.load(std::memory_order_relaxed);
+          while (cur > prev && !peak_.compare_exchange_weak(prev, cur, std::memory_order_relaxed)) {
+          }
+          std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+      });
+    }
+    ~RssPeakTracker() {
+      stop();
+    }
+    RssWindowResult stop() {
+      if (!stopped_) {
+        stopped_ = true;
+        stop_.store(true, std::memory_order_release);
+        if (sampler_.joinable())
+          sampler_.join();
+        after_ = current_rss_mib();
+        double prev = peak_.load(std::memory_order_relaxed);
+        if (after_ > prev)
+          peak_.store(after_, std::memory_order_relaxed);
+      }
+      return {before_, peak_.load(std::memory_order_relaxed), after_};
+    }
+
+   private:
+    double before_ = 0.0;
+    double after_ = 0.0;
+    std::atomic<double> peak_{0.0};
+    std::atomic<bool> stop_{false};
+    bool stopped_ = false;
+    std::thread sampler_;
+  };
 
   void run_tune_l(const Config &cfg) {
     AioContextGuard aio;
@@ -475,6 +542,86 @@ namespace {
     summary << "{\"chosen_L\":" << chosen_l << ",\"alpha\":" << cfg.tune_alpha
             << ",\"concurrent_query\":" << (cfg.concurrent_query ? "true" : "false") << "}\n";
     std::cout << "chosen_L=" << chosen_l << "\n";
+  }
+
+  // Calibrate L so 5-alpha mean Recall@10 on the initial graph is ~95% (smallest L >= 0.95).
+  void run_tune_l_5alpha(const Config &cfg) {
+    AioContextGuard aio;
+    DualUpdate index(cfg.index_dir, build_options(cfg));
+    const Matrix<float> qx(cfg.query_dir + "/x.bin");
+    const Matrix<float> qy(cfg.query_dir + "/y.bin");
+    std::array<Matrix<uint32_t>, 5> gts;
+    for (size_t a = 0; a < 5; ++a) {
+      gts[a] = Matrix<uint32_t>(cfg.gt_dir + "/gt-" + kAlphaNames[a] + ".bin");
+      require(qx.n == qy.n && qx.n == gts[a].n, "tune-5alpha query/gt count mismatch");
+    }
+
+    const auto query_cpus = parse_cpu_list(cfg.query_cpus_spec);
+    FixedThreadPool pool(cfg.query_threads, query_cpus);
+    const auto ls = parse_uint_list(cfg.l_list_spec);
+
+    fs::create_directories(cfg.out_dir);
+    std::ofstream out(cfg.out_dir + "/tune-l-5alpha.jsonl");
+    unsigned chosen_l = 0;
+    unsigned closest_l = 0;
+    double best_diff = 1e9;
+    double chosen_mean = 0.0;
+    double closest_mean = 0.0;
+
+    for (unsigned L : ls) {
+      std::array<double, 5> alpha_recalls{};
+      std::array<double, 5> alpha_qps{};
+      for (size_t a = 0; a < 5; ++a) {
+        std::atomic<size_t> next_q{0};
+        std::vector<double> recalls(qx.n, 0.0);
+        const uint64_t t0 = steady_now_ns();
+        std::vector<std::future<void>> futs;
+        for (unsigned w = 0; w < cfg.query_threads; ++w) {
+          futs.push_back(pool.submit([&, a](unsigned) {
+            for (;;) {
+              const size_t qi = next_q.fetch_add(1, std::memory_order_relaxed);
+              if (qi >= qx.n)
+                break;
+              QueryWork work;
+              const auto res = index.search(qx.row(qi), qy.row(qi), kAlphas[a], cfg.k, L, L, work);
+              recalls[qi] = recall_at_k(res, gts[a].row(qi), cfg.k);
+            }
+          }));
+        }
+        for (auto &f : futs)
+          f.get();
+        const double elapsed_s = double(steady_now_ns() - t0) / 1e9;
+        alpha_recalls[a] = std::accumulate(recalls.begin(), recalls.end(), 0.0) / double(qx.n);
+        alpha_qps[a] = double(qx.n) / elapsed_s;
+      }
+      const double mean_r =
+          (alpha_recalls[0] + alpha_recalls[1] + alpha_recalls[2] + alpha_recalls[3] + alpha_recalls[4]) / 5.0;
+      if (!chosen_l && mean_r >= 0.95) {
+        chosen_l = L;
+        chosen_mean = mean_r;
+      }
+      const double diff = std::fabs(mean_r - 0.95);
+      if (diff < best_diff) {
+        best_diff = diff;
+        closest_l = L;
+        closest_mean = mean_r;
+      }
+      std::ostringstream line;
+      line << std::fixed << std::setprecision(6) << "{\"method\":\"" << cfg.method << "\",\"L\":" << L
+           << ",\"mean_recall10\":" << mean_r << ",\"recall_by_alpha\":[" << alpha_recalls[0] << ","
+           << alpha_recalls[1] << "," << alpha_recalls[2] << "," << alpha_recalls[3] << "," << alpha_recalls[4]
+           << "],\"qps_by_alpha\":[" << alpha_qps[0] << "," << alpha_qps[1] << "," << alpha_qps[2] << ","
+           << alpha_qps[3] << "," << alpha_qps[4] << "]}";
+      out << line.str() << "\n" << std::flush;
+      std::cout << line.str() << "\n" << std::flush;
+    }
+    std::ofstream summary(cfg.out_dir + "/tune-l-5alpha-summary.json");
+    summary << std::fixed << std::setprecision(6) << "{\"method\":\"" << cfg.method << "\",\"chosen_L\":" << chosen_l
+            << ",\"chosen_mean_recall10\":" << chosen_mean << ",\"closest_L\":" << closest_l
+            << ",\"closest_mean_recall10\":" << closest_mean
+            << ",\"concurrent_query\":" << (cfg.concurrent_query ? "true" : "false") << "}\n";
+    std::cout << "TUNE_5ALPHA: method=" << cfg.method << " chosen_L=" << chosen_l
+              << " (" << chosen_mean << ") closest_L=" << closest_l << " (" << closest_mean << ")\n";
   }
 
   void run_query_only(const Config &cfg) {
@@ -811,6 +958,7 @@ namespace {
     const uint64_t del_read_tot = total_del_read[0] + total_del_read[1] + total_del_read[2];
     const uint64_t upd_read_tot = ins_read_tot + del_read_tot;
     const uint64_t total_upd = total_ins + total_del;
+    const auto final_fbytes = index.backing_file_bytes();
     std::ofstream sum_out(cfg.out_dir + "/summary.json");
     sum_out << std::fixed << std::setprecision(4)
             << "{\"mode\":\"update-only\",\"method\":\"" << cfg.method << "\",\"rounds\":" << cfg.rounds
@@ -1098,10 +1246,52 @@ namespace {
 
     // Update stream: N rounds of (insert + delete/consolidate + optional G3 periodic refresh & repack).
     std::ofstream rounds_out(cfg.out_dir + "/rounds.jsonl");
+    std::ofstream events_out(cfg.out_dir + "/events.jsonl");
+    auto emit_event = [&](unsigned r, const char *type, uint64_t ts0, uint64_t ts1, double w0, double w1,
+                          const RssWindowResult &rss) {
+      const auto fbytes = index.backing_file_bytes();
+      events_out << std::fixed << std::setprecision(4)
+                 << "{\"round\":" << r << ",\"type\":\"" << type << "\",\"t_start_s\":" << (double(ts0 - t0) / 1e9)
+                 << ",\"t_end_s\":" << (double(ts1 - t0) / 1e9)
+                 << ",\"duration_s\":" << (double(ts1 - ts0) / 1e9)
+                 << ",\"wall_start\":" << w0 << ",\"wall_end\":" << w1
+                 << ",\"rss_before_mib\":" << rss.before_mib << ",\"rss_peak_mib\":" << rss.peak_mib
+                 << ",\"rss_after_mib\":" << rss.after_mib
+                 << ",\"gen_after\":" << index.current_generation()
+                 << ",\"topo_bytes\":" << fbytes[0]
+                 << ",\"coord_bytes\":" << fbytes[1]
+                 << ",\"pq_bytes\":" << fbytes[2] << "}\n"
+                 << std::flush;
+    };
+    {
+      const auto topo0 = index.slot_counts(File::topology);
+      const auto pq0 = index.slot_counts(File::pq);
+      const auto fbytes0 = index.backing_file_bytes();
+      rounds_out << std::fixed << std::setprecision(4)
+                 << "{\"round\":0,\"method\":\"" << cfg.method << "\",\"reclaim_slots\":"
+                 << (cfg.reclaim_slots ? "true" : "false")
+                 << ",\"target_qps\":" << cfg.target_qps << ",\"target_update_rate\":" << cfg.update_rate
+                 << ",\"allocated_ids\":" << index.allocated() << ",\"live_ids\":" << index.live_points()
+                 << ",\"reclaimed_free\":" << index.reclaimed_free_count()
+                 << ",\"reclaimed_pending\":" << index.reclaimed_pending_count()
+                 << ",\"reclaimed_reused\":" << index.reclaimed_reused_total()
+                 << ",\"reclaimed_total\":" << index.reclaimed_total()
+                 << ",\"topo_bytes\":" << fbytes0[0]
+                 << ",\"coord_bytes\":" << fbytes0[1]
+                 << ",\"pq_bytes\":" << fbytes0[2]
+                 << ",\"topo_extent\":" << topo0.extent << ",\"topo_live\":" << topo0.live
+                 << ",\"topo_reusable\":" << topo0.reusable
+                 << ",\"pq_extent\":" << pq0.extent << ",\"pq_live\":" << pq0.live
+                 << ",\"pq_reusable\":" << pq0.reusable
+                 << ",\"rss_mib\":" << current_rss_mib() << ",\"peak_rss_mib\":" << peak_rss_mib() << "}\n"
+                 << std::flush;
+    }
     uint64_t next_tag = base_tag;
     const bool is_g3 = cfg.method != "G1";
     LockWaitStats total_update_locks;
     uint64_t total_ins = 0, total_del = 0;
+    uint64_t total_opt_retries = 0, total_deg_retries = 0;
+    double max_switch_peak_rss = 0.0, max_refresh_peak_rss = 0.0, max_repack_peak_rss = 0.0;
     double total_ins_s = 0.0, total_del_s = 0.0, total_ref_s = 0.0, total_rep_s = 0.0;
     std::array<uint64_t, 3> total_ins_read{0, 0, 0}, total_del_read{0, 0, 0};
     std::vector<std::pair<uint64_t, uint64_t>> ins_intervals, del_intervals;
@@ -1121,10 +1311,14 @@ namespace {
         const double ins_wall_start = wall_now_s();
         const uint64_t ins_t0 = steady_now_ns();
         const uint64_t ins_rel_start = ins_t0 - t0;
+        const double ins_rss0 = current_rss_mib();
         index.insert_batch(ins_x[r - 1].data.data(), ins_y[r - 1].data.data(), ins_n, next_tag, ins_io,
                            cfg.update_threads);
         const uint64_t ins_t1 = steady_now_ns();
         const double ins_wall_end = wall_now_s();
+        const double ins_rss1 = current_rss_mib();
+        emit_event(r, "insert", ins_t0, ins_t1, ins_wall_start, ins_wall_end,
+                   {ins_rss0, std::max(ins_rss0, ins_rss1), ins_rss1});
         const double ins_s = double(ins_t1 - ins_t0) / 1e9;
         ins_intervals.emplace_back(ins_rel_start, ins_t1 - t0);
         next_tag += ins_n;
@@ -1157,23 +1351,51 @@ namespace {
           checkpoint_ns.push_back(now_rel);  // cp 4*(r-1) + 4: full delete
           update_events.push_back({now_rel, static_cast<uint32_t>(del_n - half_del), true});
         }
-        index.consolidate(del_io, cfg.update_threads);
+        const double sw_wall_start = wall_now_s();
+        const uint64_t sw_t0 = steady_now_ns();
+        RssWindowResult sw_rss;
+        {
+          RssPeakTracker tracker;
+          index.consolidate(del_io, cfg.update_threads);
+          sw_rss = tracker.stop();
+        }
         const uint64_t del_t1 = steady_now_ns();
         const double del_wall_end = wall_now_s();
+        emit_event(r, "delete_switch", sw_t0, del_t1, sw_wall_start, del_wall_end, sw_rss);
+        max_switch_peak_rss = std::max(max_switch_peak_rss, sw_rss.peak_mib);
         const double del_s = double(del_t1 - del_t0) / 1e9;
         del_intervals.emplace_back(del_rel_start, del_t1 - t0);
 
         // 3. Periodic refresh + online PQ repack for G3-final / G3-lite.
         double ref_s = 0.0, rep_s = 0.0;
+        RssWindowResult ref_rss, rep_rss;
         if (is_g3 && cfg.refresh_every > 0 && (r % cfg.refresh_every == 0)) {
           current_phase.store(0, std::memory_order_release);
+          const double ref_w0 = wall_now_s();
           const uint64_t rt0 = steady_now_ns();
-          index.refresh_intervals(ref_io, cfg.update_threads, cfg.refresh_min_stale);
-          ref_s = double(steady_now_ns() - rt0) / 1e9;
+          {
+            RssPeakTracker tracker;
+            index.refresh_intervals(ref_io, cfg.update_threads, cfg.refresh_min_stale);
+            ref_rss = tracker.stop();
+          }
+          const uint64_t rt1 = steady_now_ns();
+          const double ref_w1 = wall_now_s();
+          ref_s = double(rt1 - rt0) / 1e9;
+          emit_event(r, "refresh", rt0, rt1, ref_w0, ref_w1, ref_rss);
+          max_refresh_peak_rss = std::max(max_refresh_peak_rss, ref_rss.peak_mib);
 
+          const double rep_w0 = wall_now_s();
           const uint64_t pt0 = steady_now_ns();
-          index.repack_pq(rep_io, 0);
-          rep_s = double(steady_now_ns() - pt0) / 1e9;
+          {
+            RssPeakTracker tracker;
+            index.repack_pq(rep_io, 0);
+            rep_rss = tracker.stop();
+          }
+          const uint64_t pt1 = steady_now_ns();
+          const double rep_w1 = wall_now_s();
+          rep_s = double(pt1 - pt0) / 1e9;
+          emit_event(r, "repack_pq", pt0, pt1, rep_w0, rep_w1, rep_rss);
+          max_repack_peak_rss = std::max(max_repack_peak_rss, rep_rss.peak_mib);
         }
 
         total_ins += ins_n;
@@ -1182,6 +1404,12 @@ namespace {
         total_del_s += del_s;
         total_ref_s += ref_s;
         total_rep_s += rep_s;
+        const uint64_t r_opt_ret =
+            ins_io.optimistic_retries + del_io.optimistic_retries + ref_io.optimistic_retries + rep_io.optimistic_retries;
+        const uint64_t r_deg_ret = ins_io.degree_reservation_retries + del_io.degree_reservation_retries +
+                                   ref_io.degree_reservation_retries + rep_io.degree_reservation_retries;
+        total_opt_retries += r_opt_ret;
+        total_deg_retries += r_deg_ret;
         for (int f = 0; f < 3; ++f) {
           total_ins_read[f] += ins_io.read_pages[f];
           total_del_read[f] += del_io.read_pages[f];
@@ -1189,9 +1417,12 @@ namespace {
         total_update_locks.add(round_locks);
         const auto topo_slots = index.slot_counts(File::topology);
         const auto pq_slots = index.slot_counts(File::pq);
+        const auto r_fbytes = index.backing_file_bytes();
         std::ostringstream line;
         line << std::fixed << std::setprecision(4)
-             << "{\"round\":" << r << ",\"method\":\"" << cfg.method << "\",\"target_qps\":" << cfg.target_qps
+             << "{\"round\":" << r << ",\"method\":\"" << cfg.method << "\",\"reclaim_slots\":"
+             << (cfg.reclaim_slots ? "true" : "false")
+             << ",\"target_qps\":" << cfg.target_qps
              << ",\"target_update_rate\":" << cfg.update_rate
              << ",\"insert_count\":" << ins_n << ",\"insert_s\":" << ins_s
              << ",\"insert_pts_per_s\":" << (double(ins_n) / ins_s)
@@ -1205,10 +1436,22 @@ namespace {
              << ",\"del_read_topo\":" << del_io.read_pages[0] << ",\"del_read_coord\":" << del_io.read_pages[1]
              << ",\"del_read_pq\":" << del_io.read_pages[2]
              << ",\"gen\":" << index.current_generation()
+             << ",\"allocated_ids\":" << index.allocated() << ",\"live_ids\":" << index.live_points()
+             << ",\"reclaimed_free\":" << index.reclaimed_free_count()
+             << ",\"reclaimed_pending\":" << index.reclaimed_pending_count()
+             << ",\"reclaimed_reused\":" << index.reclaimed_reused_total()
+             << ",\"reclaimed_total\":" << index.reclaimed_total()
+             << ",\"topo_bytes\":" << r_fbytes[0]
+             << ",\"coord_bytes\":" << r_fbytes[1]
+             << ",\"pq_bytes\":" << r_fbytes[2]
              << ",\"topo_extent\":" << topo_slots.extent << ",\"topo_live\":" << topo_slots.live
              << ",\"topo_reusable\":" << topo_slots.reusable
              << ",\"pq_extent\":" << pq_slots.extent << ",\"pq_live\":" << pq_slots.live
              << ",\"pq_reusable\":" << pq_slots.reusable
+             << ",\"optimistic_retries\":" << r_opt_ret << ",\"degree_reservation_retries\":" << r_deg_ret
+             << ",\"del_switch_peak_rss_mib\":" << sw_rss.peak_mib
+             << ",\"refresh_peak_rss_mib\":" << ref_rss.peak_mib
+             << ",\"repack_peak_rss_mib\":" << rep_rss.peak_mib
              << ",\"rss_mib\":" << current_rss_mib() << ",\"peak_rss_mib\":" << peak_rss_mib() << "}";
         rounds_out << line.str() << "\n" << std::flush;
         std::cout << line.str() << "\n" << std::flush;
@@ -1241,19 +1484,49 @@ namespace {
       v.clear();
     }
 
-    // Optional end-of-run structural audit (used in smoke test).
+    // Optional end-of-run structural audit (used in smoke and long reclaim runs).
+    std::string audit_json = "null";
     if (cfg.run_audit) {
       IOStats ignored;
       const auto graph = index.audit_topology(ignored);
-      std::vector<uint32_t> indeg(index.allocated(), 0);
-      for (uint32_t id = 0; id < index.allocated(); ++id) {
+      const auto history = index.positive_indegree_history();
+      const uint32_t alloc = index.allocated();
+      std::vector<uint32_t> indeg(alloc, 0);
+      uint64_t total_edges = 0;
+      uint64_t dangling_edges = 0;
+      uint64_t live_nodes = 0;
+      uint64_t new_zero_indeg = 0;
+      for (uint32_t id = 0; id < alloc; ++id) {
         require(index.committed(id), "audit: uncommitted node");
-        for (uint32_t nb : graph[id])
+        const bool cons = index.consolidated(id);
+        require(!cons || graph[id].empty(), "audit: consolidated node has outgoing edges");
+        if (!cons)
+          ++live_nodes;
+        std::unordered_set<uint32_t> uniq;
+        for (uint32_t nb : graph[id]) {
+          ++total_edges;
+          if (nb >= alloc || nb == id || index.consolidated(nb) || !uniq.insert(nb).second) {
+            ++dangling_edges;
+            require(false, "audit: invalid/dangling edge " + std::to_string(id) + " -> " + std::to_string(nb));
+          }
           ++indeg[nb];
+        }
       }
       require(indeg == index.indegree_snapshot(), "audit: indegree ledger mismatch");
-      if (cfg.method == "G3-final")
+      for (uint32_t id = 0; id < alloc; ++id) {
+        if (!index.consolidated(id) && indeg[id] == 0 && (history[id] || index.tag(id) >= index.initial_points()))
+          ++new_zero_indeg;
+      }
+      const bool incoming_checked = (cfg.method == "G3-final");
+      if (incoming_checked)
         index.audit_incoming(graph);
+      std::ostringstream aoss;
+      aoss << "{\"passed\":true,\"live_nodes\":" << live_nodes << ",\"edges\":" << total_edges
+           << ",\"dangling_edges\":" << dangling_edges << ",\"indeg_ledger_match\":true"
+           << ",\"incoming_checked\":" << (incoming_checked ? "true" : "false")
+           << ",\"new_zero_indegree\":" << new_zero_indeg << "}";
+      audit_json = aoss.str();
+      std::cout << "AUDIT_PASS: " << audit_json << "\n" << std::flush;
     }
 
     // Load 0.5% GT snapshots (cp = 0 .. checkpoint_ns.size()-1) and align every query by issue_ns.
@@ -1455,6 +1728,7 @@ namespace {
       return oss.str();
     };
 
+    const auto final_fbytes = index.backing_file_bytes();
     std::ofstream sum_out(cfg.out_dir + "/summary.json");
     sum_out << std::fixed << std::setprecision(4)
             << "{\"method\":\"" << cfg.method << "\",\"target_qps\":" << cfg.target_qps
@@ -1485,10 +1759,28 @@ namespace {
             << ",\"delete_phase\":" << format_phase_json(del_ph, total_del_s, dropped_del.load(), total_del, total_del_read)
             << ",\"recall10\":" << (all_recall_n ? all_recall_sum / double(all_recall_n) : 0.0)
             << ",\"freshness_probes\":" << probe_samples.size() << ",\"freshness_found\":" << fresh_ms.size()
+            << ",\"freshness_first_attempt_hit_rate\":"
+            << (probe_samples.empty() ? 0.0 : double(first_attempt_found) / double(probe_samples.size()))
             << ",\"freshness_p50_ms\":" << percentile(fresh_ms, 0.50)
             << ",\"freshness_p99_ms\":" << percentile(fresh_ms, 0.99)
+            << ",\"reclaim_slots\":" << (cfg.reclaim_slots ? "true" : "false")
+            << ",\"allocated_ids\":" << index.allocated() << ",\"live_ids\":" << index.live_points()
+            << ",\"reclaimed_total\":" << index.reclaimed_total()
+            << ",\"reclaimed_reused\":" << index.reclaimed_reused_total()
+            << ",\"reclaimed_free\":" << index.reclaimed_free_count()
+            << ",\"reclaimed_pending\":" << index.reclaimed_pending_count()
+            << ",\"topo_bytes\":" << final_fbytes[0]
+            << ",\"coord_bytes\":" << final_fbytes[1]
+            << ",\"pq_bytes\":" << final_fbytes[2]
+            << ",\"optimistic_retries\":" << total_opt_retries
+            << ",\"degree_reservation_retries\":" << total_deg_retries
+            << ",\"page_version_rejects\":" << combined_locks.page_version_rejects
+            << ",\"switch_peak_rss_mib\":" << max_switch_peak_rss
+            << ",\"refresh_peak_rss_mib\":" << max_refresh_peak_rss
+            << ",\"repack_peak_rss_mib\":" << max_repack_peak_rss
             << ",\"peak_rss_mib\":" << peak_rss_mib()
             << ",\"checkpoints\":" << checkpoint_ns.size()
+            << ",\"audit\":" << audit_json
             << ",\"locks\":" << format_locks_json(combined_locks) << "}\n";
     std::cout << "MIXED_SUMMARY: achieved_qps=" << (double(completed.size()) / total_s)
               << " upd_ops_s=" << (update_total_s > 0 ? double(total_upd) / update_total_s : 0.0)
@@ -1694,6 +1986,7 @@ namespace {
     const double p999 = percentile(all_open_lats, 0.999);
     const double svc_p99 = percentile(all_svc_lats, 0.99);
     const double svc_p999 = percentile(all_svc_lats, 0.999);
+    const auto final_fbytes = index.backing_file_bytes();
     std::ofstream sum_out(cfg.out_dir + "/summary.json");
     sum_out << std::fixed << std::setprecision(4)
             << "{\"mode\":\"open-query-only\",\"target_qps\":" << cfg.target_qps
@@ -1990,6 +2283,7 @@ namespace {
 
     LockWaitStats combined_locks = all_query_locks;
     combined_locks.add(update_locks);
+    const auto final_fbytes = index.backing_file_bytes();
     std::ofstream sum_out(cfg.out_dir + "/summary.json");
     sum_out << std::fixed << std::setprecision(4)
             << "{\"mode\":\"delete-probe\",\"method\":\"" << cfg.method << "\",\"target_qps\":" << cfg.target_qps
@@ -2025,6 +2319,8 @@ int main(int argc, char **argv) {
     const Config cfg = parse_args(argc, argv);
     if (cfg.mode == "tune-l")
       run_tune_l(cfg);
+    else if (cfg.mode == "tune-l-5alpha")
+      run_tune_l_5alpha(cfg);
     else if (cfg.mode == "query-only")
       run_query_only(cfg);
     else if (cfg.mode == "open-query-only")

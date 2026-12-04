@@ -128,7 +128,7 @@ class PrivatePageCache {
    public:
     PageStore(const std::array<std::string, file_count> &paths, const std::array<uint64_t, file_count> &capacity,
               bool dram, unsigned pq_bytes = page_bytes, bool read_only_coordinates = false,
-              bool concurrent_query = false);
+              bool concurrent_query = false, unsigned coord_bytes = page_bytes);
     ~PageStore();
     PageStore(const PageStore &) = delete;
     PageStore &operator=(const PageStore &) = delete;
@@ -172,6 +172,7 @@ class PrivatePageCache {
     void set_initialized_pages(File file, uint64_t page_count);
     uint64_t initialized_page_count(File file) const;
     unsigned page_length(File file) const;
+    uint64_t backing_bytes(File file) const;
 #endif
 
    private:
@@ -184,6 +185,7 @@ class PrivatePageCache {
     explicit AtomicBitmap(uint32_t capacity);
     bool test(uint32_t id) const;
     void set(uint32_t id);
+    void clear(uint32_t id);
     std::unique_ptr<uint64_t[]> snapshot() const;
     uint32_t capacity() const {
       return capacity_;

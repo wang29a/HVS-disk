@@ -1,0 +1,1064 @@
+{
+  "tune_l_5alpha": {
+    "G1": {
+      "method": "G1",
+      "chosen_L": 98,
+      "chosen_mean_recall10": 0.9506,
+      "closest_L": 96,
+      "closest_mean_recall10": 0.94968,
+      "concurrent_query": true
+    },
+    "G3-final": {
+      "method": "G3-final",
+      "chosen_L": 98,
+      "chosen_mean_recall10": 0.9506,
+      "closest_L": 96,
+      "closest_mean_recall10": 0.94968,
+      "concurrent_query": true
+    },
+    "G3-lite": {
+      "method": "G3-lite",
+      "chosen_L": 98,
+      "chosen_mean_recall10": 0.9506,
+      "closest_L": 96,
+      "closest_mean_recall10": 0.94968,
+      "concurrent_query": true
+    }
+  },
+  "fio_4k": [
+    {
+      "numjobs": 8,
+      "iodepth": 32,
+      "iops": 636412.15,
+      "bw_mib_s": 2485.98,
+      "lat_mean_us": 397.91,
+      "lat_p50_us": 321.54,
+      "lat_p99_us": 1597.44,
+      "lat_p999_us": 3817.47,
+      "nvme3_mean_read_iops": 622232.02,
+      "nvme3_mean_util_pct": 97.78
+    },
+    {
+      "numjobs": 8,
+      "iodepth": 64,
+      "iops": 638742.08,
+      "bw_mib_s": 2495.09,
+      "lat_mean_us": 796.47,
+      "lat_p50_us": 452.61,
+      "lat_p99_us": 5603.33,
+      "lat_p999_us": 10027.01,
+      "nvme3_mean_read_iops": 624371.83,
+      "nvme3_mean_util_pct": 97.75
+    },
+    {
+      "numjobs": 8,
+      "iodepth": 128,
+      "iops": 637883.54,
+      "bw_mib_s": 2491.73,
+      "lat_mean_us": 1601.27,
+      "lat_p50_us": 1302.53,
+      "lat_p99_us": 6520.83,
+      "lat_p999_us": 11075.58,
+      "nvme3_mean_read_iops": 623685.22,
+      "nvme3_mean_util_pct": 97.79
+    },
+    {
+      "numjobs": 16,
+      "iodepth": 32,
+      "iops": 638837.98,
+      "bw_mib_s": 2495.46,
+      "lat_mean_us": 795.41,
+      "lat_p50_us": 460.8,
+      "lat_p99_us": 5603.33,
+      "lat_p999_us": 10551.3,
+      "nvme3_mean_read_iops": 624698.01,
+      "nvme3_mean_util_pct": 97.77
+    },
+    {
+      "numjobs": 16,
+      "iodepth": 64,
+      "iops": 640253.54,
+      "bw_mib_s": 2500.99,
+      "lat_mean_us": 1593.08,
+      "lat_p50_us": 1155.07,
+      "lat_p99_us": 6651.9,
+      "lat_p999_us": 12124.16,
+      "nvme3_mean_read_iops": 626070.94,
+      "nvme3_mean_util_pct": 97.8
+    },
+    {
+      "numjobs": 16,
+      "iodepth": 128,
+      "iops": 639472.83,
+      "bw_mib_s": 2497.94,
+      "lat_mean_us": 3196.06,
+      "lat_p50_us": 2310.14,
+      "lat_p99_us": 10813.44,
+      "lat_p999_us": 14614.53,
+      "nvme3_mean_read_iops": 625405.1,
+      "nvme3_mean_util_pct": 98.03
+    }
+  ],
+  "smoke_2m": {
+    "summary": {
+      "method": "G3-final",
+      "target_qps": 124.404,
+      "target_update_rate": 114.0,
+      "L": 90,
+      "rounds": 2,
+      "total_s": 736.7867,
+      "total_insert": 40000,
+      "total_delete": 40000,
+      "total_insert_s": 356.0053,
+      "total_delete_s": 358.8081,
+      "total_refresh_s": 2.4049,
+      "total_repack_s": 19.5449,
+      "update_total_s": 736.7631,
+      "insert_pts_per_s": 112.3579,
+      "delete_pts_per_s": 111.4802,
+      "combined_ops_per_s": 108.5831,
+      "ins_read_topo": 861989,
+      "ins_read_coord": 15257360,
+      "ins_read_pq": 59897888,
+      "ins_read_total": 76017237,
+      "ins_read_pages_per_pt": 1900.4309,
+      "del_read_topo": 1172407,
+      "del_read_coord": 49292897,
+      "del_read_pq": 0,
+      "del_read_total": 50465304,
+      "del_read_pages_per_pt": 1261.6326,
+      "total_update_read_pages": 126482541,
+      "update_read_pages_per_pt": 1581.0318,
+      "total_query_read_pages": 104225314,
+      "completed_queries": 91281,
+      "dropped_queries": 0,
+      "achieved_qps": 123.8907,
+      "lat_mean_ms": 21.7221,
+      "lat_p50_ms": 20.8605,
+      "lat_p99_ms": 38.8947,
+      "lat_p999_ms": 68.0715,
+      "svc_p50_ms": 20.8242,
+      "svc_p99_ms": 37.1187,
+      "svc_p999_ms": 63.074,
+      "insert_phase": {
+        "duration_s": 356.0053,
+        "completed_queries": 44121,
+        "dropped_queries": 0,
+        "achieved_qps": 123.9336,
+        "lat_mean_ms": 19.9971,
+        "lat_p50_ms": 19.6393,
+        "lat_p99_ms": 30.6964,
+        "lat_p999_ms": 39.0616,
+        "svc_p50_ms": 19.604,
+        "svc_p99_ms": 30.2688,
+        "svc_p999_ms": 38.1961,
+        "recall10": 0.9499,
+        "actual_update_pts_per_s": 112.3579,
+        "read_topo": 861989,
+        "read_coord": 15257360,
+        "read_pq": 59897888,
+        "read_total": 76017237,
+        "read_pages_per_pt": 1900.4309
+      },
+      "delete_phase": {
+        "duration_s": 358.8081,
+        "completed_queries": 44513,
+        "dropped_queries": 0,
+        "achieved_qps": 124.058,
+        "lat_mean_ms": 23.2544,
+        "lat_p50_ms": 22.2618,
+        "lat_p99_ms": 40.347,
+        "lat_p999_ms": 55.5533,
+        "svc_p50_ms": 22.2232,
+        "svc_p99_ms": 37.9081,
+        "svc_p999_ms": 46.7629,
+        "recall10": 0.9497,
+        "actual_update_pts_per_s": 111.4802,
+        "read_topo": 1172407,
+        "read_coord": 49292897,
+        "read_pq": 0,
+        "read_total": 50465304,
+        "read_pages_per_pt": 1261.6326
+      },
+      "recall10": 0.9498,
+      "freshness_probes": 7019,
+      "freshness_found": 7014,
+      "freshness_first_attempt_hit_rate": 0.9993,
+      "freshness_p50_ms": 24.535,
+      "freshness_p99_ms": 41.3566,
+      "reclaim_slots": true,
+      "allocated_ids": 2020000,
+      "live_ids": 2000000,
+      "reclaimed_total": 40000,
+      "reclaimed_reused": 20000,
+      "reclaimed_free": 20000,
+      "reclaimed_pending": 0,
+      "topo_bytes": 1342177280,
+      "coord_bytes": 8321499136,
+      "pq_bytes": 536870912,
+      "optimistic_retries": 12,
+      "degree_reservation_retries": 0,
+      "page_version_rejects": 0,
+      "switch_peak_rss_mib": 2316.6016,
+      "refresh_peak_rss_mib": 1948.0234,
+      "repack_peak_rss_mib": 2568.3203,
+      "peak_rss_mib": 3543.4766,
+      "checkpoints": 9,
+      "audit": {
+        "passed": true,
+        "live_nodes": 2000000,
+        "edges": 57503016,
+        "dangling_edges": 0,
+        "indeg_ledger_match": true,
+        "incoming_checked": true,
+        "new_zero_indegree": 58
+      },
+      "locks": {
+        "queries": 91281,
+        "query_total_ms": 1968046.78,
+        "epoch_read_ms": 3025.5923,
+        "epoch_read_pct": 0.1537,
+        "epoch_write_ms": 423.9173,
+        "epoch_write_pct": 0.0215,
+        "slot_publish_ms": 186.6406,
+        "slot_publish_pct": 0.0095,
+        "deletion_ms": 58.7343,
+        "deletion_pct": 0.003,
+        "incoming_ms": 58.9881,
+        "incoming_pct": 0.003,
+        "page_version_rejects": 0
+      }
+    },
+    "freshness": {
+      "probes": 7019,
+      "found": 7014,
+      "hit_rate": 0.9993,
+      "first_attempt_hit_rate": 0.9993,
+      "commit_to_issue_p50_ms": 5.0523,
+      "commit_to_issue_p99_ms": 20.0032,
+      "issue_to_found_p50_ms": 19.0418,
+      "issue_to_found_p99_ms": 27.7082,
+      "commit_to_found_p50_ms": 24.535,
+      "commit_to_found_p95_ms": 35.6322,
+      "commit_to_found_p99_ms": 41.3566,
+      "commit_to_found_max_ms": 55.1158
+    },
+    "nvme": {
+      "samples": 759,
+      "mean_read_iops": 309870.12,
+      "max_read_iops": 419112.28,
+      "mean_write_iops": 415.72,
+      "mean_total_iops": 310285.84,
+      "max_total_iops": 419115.28,
+      "mean_read_mib_s": 1653.98,
+      "mean_write_mib_s": 5.9,
+      "mean_util_pct": 98.91,
+      "max_util_pct": 100.0,
+      "total_read_ios": 235362216,
+      "total_write_ios": 315752,
+      "duration_s": 759.995,
+      "other_cpu_before_pct": 0.0,
+      "other_cpu_after_pct": 0.0
+    }
+  },
+  "long_10r_reclaim_on": {
+    "G1": {
+      "upd_ops_s": {
+        "mean": 105.9941,
+        "min": 96.5374,
+        "max": 111.7431,
+        "values": [
+          96.5374,
+          109.7018,
+          111.7431
+        ]
+      },
+      "achieved_qps": {
+        "mean": 124.4216,
+        "min": 124.2854,
+        "max": 124.5397,
+        "values": [
+          124.2854,
+          124.4396,
+          124.5397
+        ]
+      },
+      "dropped": {
+        "mean": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "lat_p50": {
+        "mean": 33.0046,
+        "min": 26.3407,
+        "max": 43.0145,
+        "values": [
+          43.0145,
+          29.6586,
+          26.3407
+        ]
+      },
+      "lat_p99": {
+        "mean": 10943.6281,
+        "min": 70.7298,
+        "max": 25070.443,
+        "values": [
+          7689.7116,
+          25070.443,
+          70.7298
+        ]
+      },
+      "svc_p99": {
+        "mean": 78.2653,
+        "min": 52.017,
+        "max": 93.958,
+        "values": [
+          93.958,
+          88.8209,
+          52.017
+        ]
+      },
+      "ins_p99": {
+        "mean": 7980.9769,
+        "min": 44.6762,
+        "max": 21379.1548,
+        "values": [
+          2519.0997,
+          21379.1548,
+          44.6762
+        ]
+      },
+      "del_p99": {
+        "mean": 12148.9346,
+        "min": 74.787,
+        "max": 28223.8228,
+        "values": [
+          8148.194,
+          28223.8228,
+          74.787
+        ]
+      },
+      "recall10": {
+        "mean": 0.949,
+        "min": 0.9489,
+        "max": 0.9491,
+        "values": [
+          0.9489,
+          0.949,
+          0.9491
+        ]
+      },
+      "fresh_1st": {
+        "mean": 99.64,
+        "min": 99.63,
+        "max": 99.65,
+        "values": [
+          99.63,
+          99.65,
+          99.64
+        ]
+      },
+      "fresh_p50": {
+        "mean": 32.7874,
+        "min": 27.4529,
+        "max": 40.8492,
+        "values": [
+          40.8492,
+          30.0601,
+          27.4529
+        ]
+      },
+      "fresh_p99": {
+        "mean": 76.1497,
+        "min": 50.5461,
+        "max": 101.3783,
+        "values": [
+          101.3783,
+          76.5247,
+          50.5461
+        ]
+      },
+      "opt_retries": {
+        "mean": 96.3333,
+        "min": 63,
+        "max": 156,
+        "values": [
+          156,
+          70,
+          63
+        ]
+      },
+      "deg_retries": {
+        "mean": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ver_rejects": {
+        "mean": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "sw_rss": {
+        "mean": 2694.8477,
+        "min": 2688.4258,
+        "max": 2698.6094,
+        "values": [
+          2698.6094,
+          2688.4258,
+          2697.5078
+        ]
+      },
+      "ref_rss": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "rep_rss": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "nvme_iops": {
+        "mean": 348060.55,
+        "min": 327389.88,
+        "max": 359354.6,
+        "values": [
+          327389.88,
+          359354.6,
+          357437.17
+        ]
+      },
+      "nvme_util": {
+        "mean": 99.6767,
+        "min": 99.42,
+        "max": 99.9,
+        "values": [
+          99.42,
+          99.9,
+          99.71
+        ]
+      },
+      "new_zero": {
+        "mean": 260,
+        "min": 260,
+        "max": 260,
+        "values": [
+          260,
+          260,
+          260
+        ]
+      }
+    },
+    "G3-final": {
+      "upd_ops_s": {
+        "mean": 109.3907,
+        "min": 106.9561,
+        "max": 110.7301,
+        "values": [
+          106.9561,
+          110.486,
+          110.7301
+        ]
+      },
+      "achieved_qps": {
+        "mean": 124.4313,
+        "min": 124.3188,
+        "max": 124.5219,
+        "values": [
+          124.3188,
+          124.4533,
+          124.5219
+        ]
+      },
+      "dropped": {
+        "mean": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "lat_p50": {
+        "mean": 23.9347,
+        "min": 23.4461,
+        "max": 24.7219,
+        "values": [
+          24.7219,
+          23.6362,
+          23.4461
+        ]
+      },
+      "lat_p99": {
+        "mean": 238.9758,
+        "min": 52.3349,
+        "max": 602.7056,
+        "values": [
+          602.7056,
+          61.887,
+          52.3349
+        ]
+      },
+      "svc_p99": {
+        "mean": 57.4813,
+        "min": 44.5546,
+        "max": 80.2223,
+        "values": [
+          80.2223,
+          47.6671,
+          44.5546
+        ]
+      },
+      "ins_p99": {
+        "mean": 62.1138,
+        "min": 36.6617,
+        "max": 110.9235,
+        "values": [
+          110.9235,
+          38.7562,
+          36.6617
+        ]
+      },
+      "del_p99": {
+        "mean": 264.2455,
+        "min": 51.0369,
+        "max": 683.0986,
+        "values": [
+          683.0986,
+          58.601,
+          51.0369
+        ]
+      },
+      "recall10": {
+        "mean": 0.9569,
+        "min": 0.9568,
+        "max": 0.9569,
+        "values": [
+          0.9568,
+          0.9569,
+          0.9569
+        ]
+      },
+      "fresh_1st": {
+        "mean": 99.8933,
+        "min": 99.86,
+        "max": 99.92,
+        "values": [
+          99.86,
+          99.92,
+          99.9
+        ]
+      },
+      "fresh_p50": {
+        "mean": 26.9465,
+        "min": 26.3299,
+        "max": 28.1438,
+        "values": [
+          28.1438,
+          26.3299,
+          26.3659
+        ]
+      },
+      "fresh_p99": {
+        "mean": 60.2932,
+        "min": 45.2961,
+        "max": 89.2224,
+        "values": [
+          89.2224,
+          46.3612,
+          45.2961
+        ]
+      },
+      "opt_retries": {
+        "mean": 110,
+        "min": 42,
+        "max": 232,
+        "values": [
+          232,
+          56,
+          42
+        ]
+      },
+      "deg_retries": {
+        "mean": 3.6667,
+        "min": 2,
+        "max": 5,
+        "values": [
+          5,
+          4,
+          2
+        ]
+      },
+      "ver_rejects": {
+        "mean": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "sw_rss": {
+        "mean": 3119.7226,
+        "min": 3036.5859,
+        "max": 3161.7109,
+        "values": [
+          3036.5859,
+          3160.8711,
+          3161.7109
+        ]
+      },
+      "ref_rss": {
+        "mean": 3428.4232,
+        "min": 3341.3828,
+        "max": 3476.7344,
+        "values": [
+          3341.3828,
+          3476.7344,
+          3467.1523
+        ]
+      },
+      "rep_rss": {
+        "mean": 3391.3125,
+        "min": 3303.9531,
+        "max": 3437.1953,
+        "values": [
+          3303.9531,
+          3437.1953,
+          3432.7891
+        ]
+      },
+      "nvme_iops": {
+        "mean": 333754.75,
+        "min": 328375.42,
+        "max": 336671.56,
+        "values": [
+          328375.42,
+          336217.27,
+          336671.56
+        ]
+      },
+      "nvme_util": {
+        "mean": 99.5767,
+        "min": 99.48,
+        "max": 99.65,
+        "values": [
+          99.48,
+          99.6,
+          99.65
+        ]
+      },
+      "new_zero": {
+        "mean": 88,
+        "min": 88,
+        "max": 88,
+        "values": [
+          88,
+          88,
+          88
+        ]
+      }
+    },
+    "G3-lite": {
+      "upd_ops_s": {
+        "mean": 110.3705,
+        "min": 110.2223,
+        "max": 110.4808,
+        "values": [
+          110.2223,
+          110.4085,
+          110.4808
+        ]
+      },
+      "achieved_qps": {
+        "mean": 124.4289,
+        "min": 124.3215,
+        "max": 124.5116,
+        "values": [
+          124.3215,
+          124.4536,
+          124.5116
+        ]
+      },
+      "dropped": {
+        "mean": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "lat_p50": {
+        "mean": 21.6474,
+        "min": 21.4552,
+        "max": 21.9078,
+        "values": [
+          21.9078,
+          21.5791,
+          21.4552
+        ]
+      },
+      "lat_p99": {
+        "mean": 41.9277,
+        "min": 40.9635,
+        "max": 43.0296,
+        "values": [
+          43.0296,
+          41.7901,
+          40.9635
+        ]
+      },
+      "svc_p99": {
+        "mean": 37.4927,
+        "min": 37.004,
+        "max": 38.1387,
+        "values": [
+          38.1387,
+          37.3354,
+          37.004
+        ]
+      },
+      "ins_p99": {
+        "mean": 33.0416,
+        "min": 32.4844,
+        "max": 33.8013,
+        "values": [
+          33.8013,
+          32.8391,
+          32.4844
+        ]
+      },
+      "del_p99": {
+        "mean": 36.1182,
+        "min": 35.5433,
+        "max": 37.0984,
+        "values": [
+          37.0984,
+          35.5433,
+          35.713
+        ]
+      },
+      "recall10": {
+        "mean": 0.9534,
+        "min": 0.9534,
+        "max": 0.9534,
+        "values": [
+          0.9534,
+          0.9534,
+          0.9534
+        ]
+      },
+      "fresh_1st": {
+        "mean": 99.9133,
+        "min": 99.9,
+        "max": 99.92999999999999,
+        "values": [
+          99.9,
+          99.92999999999999,
+          99.91
+        ]
+      },
+      "fresh_p50": {
+        "mean": 25.0102,
+        "min": 24.7818,
+        "max": 25.351,
+        "values": [
+          25.351,
+          24.8977,
+          24.7818
+        ]
+      },
+      "fresh_p99": {
+        "mean": 41.13,
+        "min": 40.7755,
+        "max": 41.682,
+        "values": [
+          41.682,
+          40.9324,
+          40.7755
+        ]
+      },
+      "opt_retries": {
+        "mean": 34.6667,
+        "min": 31,
+        "max": 37,
+        "values": [
+          37,
+          31,
+          36
+        ]
+      },
+      "deg_retries": {
+        "mean": 7.6667,
+        "min": 5,
+        "max": 9,
+        "values": [
+          9,
+          9,
+          5
+        ]
+      },
+      "ver_rejects": {
+        "mean": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "sw_rss": {
+        "mean": 2665.2916,
+        "min": 2659.0156,
+        "max": 2676.7148,
+        "values": [
+          2676.7148,
+          2660.1445,
+          2659.0156
+        ]
+      },
+      "ref_rss": {
+        "mean": 3064.3255,
+        "min": 3057.3711,
+        "max": 3076.2031,
+        "values": [
+          3076.2031,
+          3059.4023,
+          3057.3711
+        ]
+      },
+      "rep_rss": {
+        "mean": 2897.2787,
+        "min": 2888.7227,
+        "max": 2901.7578,
+        "values": [
+          2901.7578,
+          2901.3555,
+          2888.7227
+        ]
+      },
+      "nvme_iops": {
+        "mean": 306131.9933,
+        "min": 305928.67,
+        "max": 306319.59,
+        "values": [
+          305928.67,
+          306147.72,
+          306319.59
+        ]
+      },
+      "nvme_util": {
+        "mean": 99.7767,
+        "min": 99.76,
+        "max": 99.79,
+        "values": [
+          99.76,
+          99.79,
+          99.78
+        ]
+      },
+      "new_zero": {
+        "mean": 166,
+        "min": 166,
+        "max": 166,
+        "values": [
+          166,
+          166,
+          166
+        ]
+      }
+    }
+  },
+  "long_10r_reclaim_off_control": {
+    "summary": {
+      "method": "G3-final",
+      "target_qps": 124.404,
+      "target_update_rate": 114.0,
+      "L": 98,
+      "rounds": 10,
+      "total_s": 3606.9733,
+      "total_insert": 200000,
+      "total_delete": 200000,
+      "total_insert_s": 1778.3886,
+      "total_delete_s": 1786.2149,
+      "total_refresh_s": 21.5432,
+      "total_repack_s": 20.7462,
+      "update_total_s": 3606.893,
+      "insert_pts_per_s": 112.4614,
+      "delete_pts_per_s": 111.9686,
+      "combined_ops_per_s": 110.8988,
+      "ins_read_topo": 4583099,
+      "ins_read_coord": 80410437,
+      "ins_read_pq": 326342448,
+      "ins_read_total": 411335984,
+      "ins_read_pages_per_pt": 2056.6799,
+      "del_read_topo": 5967243,
+      "del_read_coord": 243129342,
+      "del_read_pq": 0,
+      "del_read_total": 249096585,
+      "del_read_pages_per_pt": 1245.4829,
+      "total_update_read_pages": 660432569,
+      "update_read_pages_per_pt": 1651.0814,
+      "total_query_read_pages": 594516778,
+      "completed_queries": 449372,
+      "dropped_queries": 0,
+      "achieved_qps": 124.5842,
+      "lat_mean_ms": 29.1265,
+      "lat_p50_ms": 24.0355,
+      "lat_p99_ms": 55.0212,
+      "lat_p999_ms": 993.7189,
+      "svc_p50_ms": 23.9842,
+      "svc_p99_ms": 44.8636,
+      "svc_p999_ms": 78.4413,
+      "insert_phase": {
+        "duration_s": 1778.3886,
+        "completed_queries": 221359,
+        "dropped_queries": 0,
+        "achieved_qps": 124.4717,
+        "lat_mean_ms": 23.5418,
+        "lat_p50_ms": 22.929,
+        "lat_p99_ms": 39.1568,
+        "lat_p999_ms": 52.3983,
+        "svc_p50_ms": 22.8844,
+        "svc_p99_ms": 37.2972,
+        "svc_p999_ms": 46.2132,
+        "recall10": 0.9569,
+        "actual_update_pts_per_s": 112.4614,
+        "read_topo": 4583099,
+        "read_coord": 80410437,
+        "read_pq": 326342448,
+        "read_total": 411335984,
+        "read_pages_per_pt": 2056.6799
+      },
+      "delete_phase": {
+        "duration_s": 1786.2149,
+        "completed_queries": 222679,
+        "dropped_queries": 0,
+        "achieved_qps": 124.6653,
+        "lat_mean_ms": 26.8481,
+        "lat_p50_ms": 25.2387,
+        "lat_p99_ms": 52.3877,
+        "lat_p999_ms": 71.3479,
+        "svc_p50_ms": 25.1822,
+        "svc_p99_ms": 44.6162,
+        "svc_p999_ms": 54.5467,
+        "recall10": 0.9575,
+        "actual_update_pts_per_s": 111.9686,
+        "read_topo": 5967243,
+        "read_coord": 243129342,
+        "read_pq": 0,
+        "read_total": 249096585,
+        "read_pages_per_pt": 1245.4829
+      },
+      "recall10": 0.9572,
+      "freshness_probes": 35097,
+      "freshness_found": 35066,
+      "freshness_first_attempt_hit_rate": 0.9991,
+      "freshness_p50_ms": 27.2716,
+      "freshness_p99_ms": 46.9237,
+      "reclaim_slots": false,
+      "allocated_ids": 2200000,
+      "live_ids": 2000000,
+      "reclaimed_total": 0,
+      "reclaimed_reused": 0,
+      "reclaimed_free": 0,
+      "reclaimed_pending": 0,
+      "topo_bytes": 1476395008,
+      "coord_bytes": 9059696640,
+      "pq_bytes": 603979776,
+      "optimistic_retries": 107,
+      "degree_reservation_retries": 4,
+      "page_version_rejects": 0,
+      "switch_peak_rss_mib": 3294.707,
+      "refresh_peak_rss_mib": 3619.0234,
+      "repack_peak_rss_mib": 3613.4062,
+      "peak_rss_mib": 4520.9062,
+      "checkpoints": 41,
+      "audit": {
+        "passed": true,
+        "live_nodes": 2000000,
+        "edges": 58313859,
+        "dangling_edges": 0,
+        "indeg_ledger_match": true,
+        "incoming_checked": true,
+        "new_zero_indegree": 92
+      },
+      "locks": {
+        "queries": 449372,
+        "query_total_ms": 11269881.9072,
+        "epoch_read_ms": 14303.9532,
+        "epoch_read_pct": 0.1269,
+        "epoch_write_ms": 2737.5167,
+        "epoch_write_pct": 0.0243,
+        "slot_publish_ms": 878.0634,
+        "slot_publish_pct": 0.0078,
+        "deletion_ms": 215.5865,
+        "deletion_pct": 0.0019,
+        "incoming_ms": 271.0525,
+        "incoming_pct": 0.0024,
+        "page_version_rejects": 0
+      }
+    },
+    "freshness": {
+      "probes": 35097,
+      "found": 35066,
+      "hit_rate": 0.9991,
+      "first_attempt_hit_rate": 0.9991,
+      "commit_to_issue_p50_ms": 5.0047,
+      "commit_to_issue_p99_ms": 20.2507,
+      "issue_to_found_p50_ms": 21.6242,
+      "issue_to_found_p99_ms": 34.7758,
+      "commit_to_found_p50_ms": 27.2716,
+      "commit_to_found_p95_ms": 39.6256,
+      "commit_to_found_p99_ms": 46.9237,
+      "commit_to_found_max_ms": 71.964
+    },
+    "nvme": {
+      "samples": 3628,
+      "mean_read_iops": 353871.14,
+      "max_read_iops": 478101.97,
+      "mean_write_iops": 480.03,
+      "mean_total_iops": 354351.17,
+      "max_total_iops": 478106.97,
+      "mean_read_mib_s": 1852.72,
+      "mean_write_mib_s": 4.8,
+      "mean_util_pct": 99.67,
+      "max_util_pct": 100.0,
+      "total_read_ios": 1284710484,
+      "total_write_ios": 1742707,
+      "duration_s": 3631.235,
+      "other_cpu_before_pct": 0.0,
+      "other_cpu_after_pct": 0.0
+    }
+  }
+}

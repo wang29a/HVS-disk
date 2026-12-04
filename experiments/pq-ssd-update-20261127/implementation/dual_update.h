@@ -10,6 +10,7 @@
 #include "../concurrent-query-20261201/thread_pool.h"
 #endif
 #include <atomic>
+#include <deque>
 #include <iosfwd>
 #include <map>
 #include <mutex>
@@ -37,6 +38,7 @@ namespace hvs_update {
 #endif
     bool dram = true, edge_distances = false;
     bool concurrent_query = false;
+    bool reclaim_slots = false;
 #ifdef HVS_CONCURRENT_QUERY
     std::vector<int> update_cpus;
 #endif
@@ -59,7 +61,11 @@ namespace hvs_update {
     unsigned delete_prefilter = 0, repair_expand_limit = 0;
     unsigned repair_block_mib = 0, repair_mixed = 0;
     unsigned update_cache_mib = 0, deferred_backlinks = 0;
+    unsigned refresh_max_threads = 0;
+    unsigned refresh_chunk_groups = 0;
+    double refresh_rate_rows_per_s = 0.0;
     unsigned pq_page_bytes = page_bytes;
+    unsigned coord_page_bytes = page_bytes;
     std::string pq_hot_ids, pq_order, initial_tags, center_state, initial_deleted;
     std::string repair_coordinate_trace;
     std::string stale_state;
@@ -134,6 +140,12 @@ namespace hvs_update {
     concurrent::PageSlots::Counts slot_counts(File file) const;
     uint64_t current_generation() const;
     size_t published_page_count(File file) const;
+    size_t reclaimed_free_count() const;
+    uint64_t reclaimed_pending_count() const;
+    uint64_t reclaimed_reused_total() const;
+    uint64_t reclaimed_total() const;
+    std::array<uint64_t, file_count> backing_file_bytes() const;
+    uint32_t live_points() const;
 #endif
     std::vector<float> copy_coordinates_for_audit(uint32_t id, IOStats &stats);
     std::vector<uint32_t> entries() const;
@@ -162,7 +174,7 @@ namespace hvs_update {
       return deleted_.test(id);
     }
     uint64_t tag(uint32_t id) const {
-      return tags_[id];
+      return tags_[id].load(std::memory_order_acquire);
     }
     bool consolidated(uint32_t id) const;
     void snapshot(const std::string &path);
@@ -193,7 +205,7 @@ namespace hvs_update {
     AtomicBitmap committed_, deleted_, accounted_;
     std::unique_ptr<std::atomic<bool>[]> consolidated_;
     std::unique_ptr<uint32_t[]> topology_loc_, coordinate_loc_;
-    std::unique_ptr<uint64_t[]> tags_;
+    std::unique_ptr<std::atomic<uint64_t>[]> tags_;
     std::vector<uint32_t> hot_ids_;
     std::vector<uint32_t> pq_positions_;
     std::unique_ptr<std::atomic<uint64_t>[]> pq_occupied_;
@@ -214,9 +226,17 @@ namespace hvs_update {
     std::shared_mutex merge_mutex_;
     std::shared_mutex batch_mutex_;
 #ifdef HVS_CONCURRENT_QUERY
+    struct ReclaimPool {
+      mutable std::mutex mutex;
+      std::deque<uint32_t> free_ids;
+      std::atomic<uint64_t> pending_count{0};
+      std::atomic<uint64_t> total_reclaimed{0};
+      std::atomic<uint64_t> total_reused{0};
+    };
     std::shared_mutex update_mutex_;
     std::shared_ptr<const std::vector<uint32_t>> published_pq_positions_;
     std::unique_ptr<concurrent::FixedThreadPool> update_pool_;
+    std::shared_ptr<ReclaimPool> reclaim_pool_;
     const ConcurrentHooks *concurrent_hooks_ = nullptr;
 #endif
     bool failed_batch_ = false;
@@ -281,7 +301,7 @@ namespace hvs_update {
     void finish_insert_center(IOStats &stats);
     void rescore_live_entries(IOStats &stats);
     void refresh_backlinks(IOStats &stats, unsigned threads, unsigned min_stale,
-                           bool force_active);
+                           bool force_active, bool chunked_batch = false);
     void refresh_repair_entries(const std::map<uint64_t, std::vector<uint32_t>> &affected,
                                 const std::function<bool(uint32_t)> &dead, IOStats &stats,
                                 const std::vector<Entry> *repaired = nullptr);

@@ -269,8 +269,8 @@ namespace hvs_update {
 #endif
 
     Impl(const std::array<std::string, file_count> &paths, const std::array<uint64_t, file_count> &bounds,
-         bool use_dram, unsigned pq_bytes, bool read_only_coords, bool use_concurrent)
-        : capacity(bounds), lengths{page_bytes, page_bytes, pq_bytes}, dram(use_dram),
+         bool use_dram, unsigned pq_bytes, bool read_only_coords, bool use_concurrent, unsigned coord_bytes)
+        : capacity(bounds), lengths{page_bytes, coord_bytes, pq_bytes}, dram(use_dram),
           read_only_coordinates(read_only_coords)
 #ifdef HVS_CONCURRENT_QUERY
           ,
@@ -281,6 +281,7 @@ namespace hvs_update {
       require(!use_concurrent, "concurrent_query requires HVS_CONCURRENT_QUERY build");
 #endif
       require(pq_bytes == page_bytes || pq_bytes == 4096, "unsupported PQ page length");
+      require(coord_bytes == page_bytes || coord_bytes == 4096, "unsupported coordinate page length");
       for (unsigned f = 0; f < file_count; ++f) {
         struct stat st;
         require(capacity[f] && ::stat(paths[f].c_str(), &st) == 0 && S_ISREG(st.st_mode),
@@ -635,8 +636,9 @@ namespace hvs_update {
 
   PageStore::PageStore(const std::array<std::string, file_count> &paths,
                        const std::array<uint64_t, file_count> &capacity, bool dram, unsigned pq_bytes,
-                       bool read_only_coordinates, bool concurrent_query)
-      : impl_(std::make_unique<Impl>(paths, capacity, dram, pq_bytes, read_only_coordinates, concurrent_query)) {
+                       bool read_only_coordinates, bool concurrent_query, unsigned coord_bytes)
+      : impl_(std::make_unique<Impl>(paths, capacity, dram, pq_bytes, read_only_coordinates, concurrent_query,
+                                     coord_bytes)) {
   }
   PageStore::~PageStore() = default;
   uint64_t PageStore::read(File file, uint64_t page, Page &p, IOStats &stats) {
@@ -668,7 +670,14 @@ namespace hvs_update {
     std::unique_lock<std::shared_mutex> lock(impl_->locks[f][page]);
     stats.page_lock_wait_ns += now_ns() - start;
     static thread_local Page private_page(false);
-    if (page < impl_->initialized_pages[f].load(std::memory_order_acquire)) {
+    bool have_existing = page < impl_->initialized_pages[f].load(std::memory_order_acquire);
+#ifdef HVS_CONCURRENT_QUERY
+    if (have_existing && impl_->concurrent_mode && impl_->page_versions) {
+      if (!impl_->page_versions->current_slot(static_cast<concurrent::PageFile>(f), page))
+        have_existing = false;
+    }
+#endif
+    if (have_existing) {
       impl_->read_locked(f, page, private_page, stats);
     } else
       std::memset(private_page.data(), 0, impl_->lengths[f]);
@@ -882,7 +891,8 @@ namespace hvs_update {
     for (size_t i = 0; i < pages.size(); ++i)
       require(pages[i] < extent && (!i || pages[i - 1] < pages[i]),
               "invalid coalesced coordinate page sequence");
-    constexpr size_t max_run_pages = (2 * 1024 * 1024) / page_bytes;
+    const size_t len = impl_->lengths[file];
+    const size_t max_run_pages = (2 * 1024 * 1024) / len;
     std::vector<IORequest> requests;
     requests.reserve(read_batch_pages);
     size_t submitted = 0;
@@ -891,9 +901,9 @@ namespace hvs_update {
       while (end < pages.size() && end - i < max_run_pages &&
              pages[end] == pages[end - 1] + 1)
         ++end;
-      const auto bytes = (end - i) * page_bytes;
-      auto *dst = buffer + i * page_bytes;
-      const auto offset = pages[i] * page_bytes;
+      const auto bytes = (end - i) * len;
+      auto *dst = buffer + i * len;
+      const auto offset = pages[i] * len;
       if (impl_->dram) {
         std::memcpy(dst, impl_->image[file].get() + offset, bytes);
       } else {
@@ -1019,6 +1029,26 @@ namespace hvs_update {
             flush_chunk();
         }
         flush_chunk();
+        // Defense-in-depth: if concurrent tail growth skipped an intermediate page,
+        // materialize a zeroed physical page so PageVersions never retains a null hole.
+        const uint64_t map_len = impl_->page_versions->current_page_count(pfile);
+        for (uint64_t p = impl_->batch_initial_pages[f]; p < map_len; ++p) {
+          if (impl_->page_versions->current_slot(pfile, p))
+            continue;
+          std::vector<unsigned char> zeros(impl_->lengths[f], 0);
+          auto payload = concurrent::PageSlots::make_staged_buffer(zeros.data(), impl_->lengths[f], impl_->lengths[f]);
+          auto slot = impl_->slots[f].acquire(payload);
+          writes.push_back({slot->position(), payload->bytes.get()});
+          impl_->backing[f]->write_pages(writes);
+          writes.clear();
+          stats.write_pages[f] += 1;
+          ++stats.write_batches;
+          slot->mark_written(payload);
+          std::unique_lock<std::shared_mutex> lock(impl_->locks[f][p]);
+          const uint64_t new_ver = impl_->versions[f][p].fetch_add(1, std::memory_order_acq_rel) + 1;
+          require(impl_->page_versions->publish_page(gen, pfile, p, new_ver, std::move(slot)),
+                  "publish_page failed while filling tail gap");
+        }
         std::lock_guard<std::mutex> lock(impl_->staged_mutex);
         impl_->staged[f].clear();
       }
@@ -1153,6 +1183,13 @@ namespace hvs_update {
     require(f < file_count, "invalid file");
     return impl_->lengths[f];
   }
+  uint64_t PageStore::backing_bytes(File file) const {
+    const unsigned f = static_cast<unsigned>(file);
+    require(impl_->concurrent_mode && f < file_count, "backing_bytes requires concurrent mode");
+    if (impl_->dram)
+      return impl_->slots[f].counts().extent * uint64_t(impl_->lengths[f]);
+    return impl_->backing[f]->allocated_bytes();
+  }
 #endif
 
   void PageStore::reorder_dram_pq(const std::vector<uint32_t> &source_slots) {
@@ -1184,6 +1221,10 @@ namespace hvs_update {
   void AtomicBitmap::set(uint32_t id) {
     require(id < capacity_, "bitmap ID outside max-points");
     bits_[id / 64].fetch_or(uint64_t(1) << (id % 64), std::memory_order_release);
+  }
+  void AtomicBitmap::clear(uint32_t id) {
+    require(id < capacity_, "bitmap ID outside max-points");
+    bits_[id / 64].fetch_and(~(uint64_t(1) << (id % 64)), std::memory_order_acq_rel);
   }
   std::unique_ptr<uint64_t[]> AtomicBitmap::snapshot() const {
     auto out = std::make_unique<uint64_t[]>(words());

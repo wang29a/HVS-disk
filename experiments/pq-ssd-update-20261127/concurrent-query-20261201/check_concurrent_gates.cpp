@@ -136,7 +136,8 @@ namespace {
       index.audit_incoming(graph);
 
     for (uint32_t id = 0; id < n; ++id) {
-      if (!index.deleted(id) && (id >= index.initial_points() || history[id]) && indeg[id] == 0)
+      if (!index.deleted(id) && (id >= index.initial_points() || index.tag(id) >= index.initial_points() || history[id]) &&
+          indeg[id] == 0)
         ++summary.new_zero_indegree;
     }
     if (forbid_zero_indegree)
@@ -699,6 +700,230 @@ namespace {
               << " queries, edges=" << summary.edges << ", new_zero=0, full edge+coord+incoming audit PASS)\n";
   }
 
+  // Gate 7: Slot reclamation under slow query + rapid delete/insert + multi-epoch FIFO + PQ compaction.
+  void run_gate7_reclaim_slow_query(const fs::path &fixture_compact, const fs::path &work_root,
+                                    const Matrix<float> &init_x, const Matrix<float> &init_y,
+                                    const Matrix<float> &ins_x, const Matrix<float> &ins_y, const Matrix<float> &qx,
+                                    const Matrix<float> &qy, bool dram, LockWaitStats &telemetry) {
+    const fs::path dir = work_root / (dram ? "gate7-reclaim-dram" : "gate7-reclaim-disk");
+    copy_fixture(fixture_compact, dir);
+    auto opt = base_options(dram, true, 10);
+    opt.deferred_backlinks = 1;
+    opt.reclaim_slots = true;
+    opt.max_points = 6000;
+    DualUpdate index(dir.string(), opt);
+
+    std::atomic<bool> query_paused{false};
+    std::atomic<bool> release_query{false};
+    ConcurrentHooks hooks;
+    hooks.on_query_after_topo_page = [&](uint64_t gen, uint64_t) {
+      if (gen == 0 && !query_paused.exchange(true, std::memory_order_acq_rel)) {
+        while (!release_query.load(std::memory_order_acquire))
+          std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      }
+    };
+    index.set_concurrent_hooks(&hooks);
+
+    std::vector<QueryResult> slow_res;
+    QueryWork slow_work;
+    std::thread slow_query([&] {
+      AioContextGuard aio;
+      slow_res = index.search(qx.row(0), qy.row(0), 0.5f, 10, 80, 80, slow_work);
+    });
+
+    while (!query_paused.load(std::memory_order_acquire))
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+
+    {
+      AioContextGuard aio;
+      IOStats io;
+      // Delete batch 1 (80 points) -> gen 1. Slow query in gen 0 MUST block reclamation.
+      for (uint32_t id = 100; id < 180; ++id)
+        check(index.erase(id), "Gate 7: erase batch 1 failed");
+      index.consolidate(io, 4);
+      check(index.current_generation() == 1, "Gate 7: expected gen 1");
+      check(index.reclaimed_free_count() == 0, "Gate 7: slots entered free list before slow query finished!");
+      check(index.reclaimed_pending_count() == 80,
+            "Gate 7: expected 80 pending slots, got " + std::to_string(index.reclaimed_pending_count()));
+
+      // Delete batch 2 (40 points) -> gen 2. Even though gen 1 has 0 queries, gen 0 slow query MUST block BOTH!
+      for (uint32_t id = 200; id < 240; ++id)
+        check(index.erase(id), "Gate 7: erase batch 2 failed");
+      index.consolidate(io, 4);
+      check(index.current_generation() == 2, "Gate 7: expected gen 2");
+      check(index.reclaimed_free_count() == 0, "Gate 7: multi-epoch FIFO failed — gen 1 slots leaked before gen 0 exited!");
+      check(index.reclaimed_pending_count() == 120,
+            "Gate 7: expected 120 pending slots, got " + std::to_string(index.reclaimed_pending_count()));
+
+      // Rapid insert 30 points while slow query is still alive: MUST append (0 reused), NEVER overwrite pending slots.
+      index.insert_batch(ins_x.data.data(), ins_y.data.data(), 30, 5000, io, 4);
+      check(index.reclaimed_reused_total() == 0, "Gate 7: pending slot overwritten while slow query was alive!");
+      check(index.allocated() == 5030, "Gate 7: expected append to 5030 while slow query alive");
+
+      // Online PQ repack while slow query is alive: skips all 120 deleted points (live = 4910).
+      index.repack_pq(io, 0);
+      const size_t expected_pq_pages = (4910 + 31) / 32;
+      check(index.published_page_count(File::pq) == expected_pq_pages,
+            "Gate 7: repack_pq did not skip deleted points (got " +
+                std::to_string(index.published_page_count(File::pq)) + " vs " + std::to_string(expected_pq_pages) + ")");
+    }
+
+    // Release slow query and verify its results are completely intact.
+    release_query.store(true, std::memory_order_release);
+    slow_query.join();
+    index.set_concurrent_hooks(nullptr);
+    telemetry.add(slow_work.locks);
+    check(slow_res.size() == 10, "Gate 7: slow query returned fewer than 10 results");
+    for (const auto &r : slow_res) {
+      check(!index.deleted(r.id), "Gate 7: slow query returned deleted ID");
+      const float *px = r.tag < 5000 ? init_x.row(r.tag) : ins_x.row(r.tag - 5000);
+      const float *py = r.tag < 5000 ? init_y.row(r.tag) : ins_y.row(r.tag - 5000);
+      const float expected = dual_exact_distance(qx.row(0), qy.row(0), px, py, init_x.d, init_y.d, 0.5f);
+      check(std::abs(r.distance - expected) < 1e-3f, "Gate 7: slow query read corrupted coordinates");
+    }
+
+    // Immediately after slow query exits, all 120 pending slots must enter the free list.
+    check(index.reclaimed_pending_count() == 0,
+          "Gate 7: pending slots did not drain after slow query exited: " +
+              std::to_string(index.reclaimed_pending_count()));
+    check(index.reclaimed_free_count() == 120,
+          "Gate 7: expected 120 free slots after slow query exited, got " +
+              std::to_string(index.reclaimed_free_count()));
+
+    // Insert 150 points: 120 must reuse reclaimed slots, only 30 append -> allocated == 5060.
+    {
+      AioContextGuard aio;
+      IOStats io;
+      index.insert_batch(ins_x.row(30), ins_y.row(30), 150, 5030, io, 4);
+      check(index.reclaimed_reused_total() == 120,
+            "Gate 7: expected 120 reused slots, got " + std::to_string(index.reclaimed_reused_total()));
+      check(index.reclaimed_free_count() == 0, "Gate 7: expected 0 free slots remaining");
+      check(index.allocated() == 5060, "Gate 7: expected allocated == 5060 after reusing 120 slots");
+
+      // Verify newly inserted points on recycled slots are searchable by their NEW external tag.
+      for (uint64_t new_tag : {5030ULL, 5075ULL, 5149ULL}) {
+        QueryWork w;
+        const auto res = index.search(ins_x.row(new_tag - 5000), ins_y.row(new_tag - 5000), 0.5f, 10, 80, 80, w);
+        check(!res.empty() && res[0].tag == new_tag && res[0].distance < 1e-3f,
+              "Gate 7: recycled point tag=" + std::to_string(new_tag) + " not found cleanly");
+      }
+
+      // Erase 10 reused points by their NEW external tag (and verify old dead tags return false).
+      check(!index.erase(100), "Gate 7: erasing already-reclaimed old tag 100 should return false");
+      for (uint64_t t = 5030; t < 5040; ++t)
+        check(index.erase(t), "Gate 7: erase newly reused tag failed: " + std::to_string(t));
+      index.consolidate(io, 4);
+      check(index.reclaimed_free_count() == 10 && index.reclaimed_pending_count() == 0,
+            "Gate 7: expected 10 immediately reclaimed slots after second delete cycle");
+      index.repack_pq(io, 0);
+      const size_t pq_after = (index.live_points() + 31) / 32;
+      check(index.published_page_count(File::pq) == pq_after, "Gate 7: final repack_pq size mismatch");
+    }
+
+    const auto summary = full_audit(index, true, false, &init_x, &init_y, &ins_x, &ins_y);
+    std::cout << "[PASS] Gate 7 (" << (dram ? "DRAM" : "DISK")
+              << "): slow-query + multi-epoch FIFO reclamation + PQ compaction (reused="
+              << index.reclaimed_reused_total() << ", alloc=" << index.allocated() << ", live=" << index.live_points()
+              << ", edges=" << summary.edges << ", new_zero=" << summary.new_zero_indegree << ")\n";
+  }
+
+  // Gate 8: Multi-round high-concurrency stress with reclaim_slots=true + refresh + repack_pq.
+  void run_gate8_reclaim_stress(const fs::path &fixture_compact, const fs::path &work_root,
+                                const Matrix<float> &init_x, const Matrix<float> &init_y,
+                                const Matrix<float> &ins_x, const Matrix<float> &ins_y, const Matrix<float> &qx,
+                                const Matrix<float> &qy, bool dram, LockWaitStats &telemetry) {
+    const fs::path dir = work_root / (dram ? "gate8-reclaim-stress-dram" : "gate8-reclaim-stress-disk");
+    copy_fixture(fixture_compact, dir);
+    auto opt = base_options(dram, true, 10);
+    opt.deferred_backlinks = 1;
+    opt.reclaim_slots = true;
+    opt.update_threads = 8;
+    // Strictly less than 5000 + 4 * 150 = 5600 so test FAILS unless slot reclamation truly works!
+    opt.max_points = 5400;
+    DualUpdate index(dir.string(), opt);
+
+    FixedThreadPool query_pool(4);
+    std::atomic<bool> stop_queries{false};
+    std::atomic<uint64_t> total_queries{0};
+    std::mutex err_mutex;
+    std::exception_ptr first_err;
+    std::vector<LockWaitStats> q_locks(4);
+    std::vector<std::future<void>> q_futures;
+    const std::array<float, 5> alphas = {0.1f, 0.3f, 0.5f, 0.7f, 0.9f};
+
+    for (unsigned q = 0; q < 4; ++q) {
+      q_futures.push_back(query_pool.submit([&, q](unsigned) {
+        try {
+          uint64_t iter = 0;
+          while (!stop_queries.load(std::memory_order_acquire)) {
+            const size_t qi = (iter * 7 + q * 13) % qx.n;
+            const float alpha = alphas[(iter + q) % alphas.size()];
+            QueryWork w;
+            const auto res = index.search(qx.row(qi), qy.row(qi), alpha, 10, 80, 80, w);
+            q_locks[q].add(w.locks);
+            for (const auto &r : res) {
+              check(r.id < index.allocated() && index.committed(r.id), "Gate 8: uncommitted/OOB ID");
+              const float *px = r.tag < 5000 ? init_x.row(r.tag) : ins_x.row(r.tag - 5000);
+              const float *py = r.tag < 5000 ? init_y.row(r.tag) : ins_y.row(r.tag - 5000);
+              const float expected = dual_exact_distance(qx.row(qi), qy.row(qi), px, py, init_x.d, init_y.d, alpha);
+              check(std::abs(r.distance - expected) < 1e-3f,
+                    "Gate 8: distance mismatch id=" + std::to_string(r.id) + " tag=" + std::to_string(r.tag));
+            }
+            ++total_queries;
+            ++iter;
+          }
+        } catch (...) {
+          std::lock_guard<std::mutex> lock(err_mutex);
+          if (!first_err)
+            first_err = std::current_exception();
+          stop_queries.store(true, std::memory_order_release);
+        }
+      }));
+    }
+
+    {
+      AioContextGuard aio;
+      LockWaitStats upd_locks;
+      LockStatsScope scope(&upd_locks);
+      IOStats io;
+      for (unsigned r = 0; r < 4; ++r) {
+        index.insert_batch(ins_x.row(r * 150), ins_y.row(r * 150), 150, 5000 + r * 150, io, 8);
+        for (uint32_t d = 0; d < 150; ++d)
+          check(index.erase(300 + r * 150 + d), "Gate 8: erase failed");
+        index.consolidate(io, 8);
+        if ((r + 1) % 2 == 0) {
+          index.refresh_intervals(io, 8, 3);
+          index.repack_pq(io, 0);
+        }
+      }
+      telemetry.add(upd_locks);
+    }
+
+    stop_queries.store(true, std::memory_order_release);
+    for (auto &f : q_futures)
+      f.get();
+    query_pool.shutdown();
+    if (first_err)
+      std::rethrow_exception(first_err);
+    for (const auto &ql : q_locks)
+      telemetry.add(ql);
+
+    check(index.allocated() <= 5400, "Gate 8: allocated exceeded max_points bound");
+    check(index.reclaimed_reused_total() >= 300,
+          "Gate 8: expected >= 300 reused slots, got " + std::to_string(index.reclaimed_reused_total()));
+    const size_t pq_pages = index.published_page_count(File::pq);
+    const size_t expected_pq = (index.live_points() + 31) / 32;
+    check(pq_pages == expected_pq,
+          "Gate 8: PQ pages after repack mismatch (" + std::to_string(pq_pages) + " vs " + std::to_string(expected_pq) +
+              ")");
+    const auto summary = full_audit(index, true, false, &init_x, &init_y, &ins_x, &ins_y);
+    std::cout << "[PASS] Gate 8 (" << (dram ? "DRAM" : "DISK")
+              << "): 4-round 8-thread reclaim+refresh+repack stress (" << total_queries.load()
+              << " queries, alloc=" << index.allocated() << ", reused=" << index.reclaimed_reused_total()
+              << ", pq_pages=" << pq_pages << ", edges=" << summary.edges << ", new_zero=" << summary.new_zero_indegree
+              << ")\n";
+  }
+
   void print_telemetry(const LockWaitStats &s) {
     auto pct = [&](uint64_t ns) {
       return s.query_total_ns ? (100.0 * double(ns) / double(s.query_total_ns)) : 0.0;
@@ -756,12 +981,16 @@ int main(int argc, char **argv) {
       run_gate5(compact, work_root, qx, qy, true, telemetry);
       run_gate6_high_conflict(compact, work_root, init_x, init_y, ins_x, ins_y, qx, qy, true, 0, telemetry);
       run_gate6_high_conflict(compact, work_root, init_x, init_y, ins_x, ins_y, qx, qy, true, 10, telemetry);
+      run_gate7_reclaim_slow_query(compact, work_root, init_x, init_y, ins_x, ins_y, qx, qy, true, telemetry);
+      run_gate8_reclaim_stress(compact, work_root, init_x, init_y, ins_x, ins_y, qx, qy, true, telemetry);
     }
-    if (mode == "pmem" || mode == "all") {
+    if (mode == "pmem" || mode == "disk" || mode == "all") {
       run_gate1(compact, work_root, init_x, init_y, ins_x, ins_y, qx, qy, false, telemetry);
       run_gate2(compact, work_root, init_x, init_y, ins_x, ins_y, qx, qy, false, 10, telemetry);
       run_gate5(compact, work_root, qx, qy, false, telemetry);
       run_gate6_high_conflict(compact, work_root, init_x, init_y, ins_x, ins_y, qx, qy, false, 10, telemetry);
+      run_gate7_reclaim_slow_query(compact, work_root, init_x, init_y, ins_x, ins_y, qx, qy, false, telemetry);
+      run_gate8_reclaim_stress(compact, work_root, init_x, init_y, ins_x, ins_y, qx, qy, false, telemetry);
     }
 
     print_telemetry(telemetry);

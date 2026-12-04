@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="440" viewBox="0 0 1080 440">
+<style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif; }
+  .title { font-size: 16px; font-weight: 700; fill: #1a202c; }
+  .sub { font-size: 13px; font-weight: 600; fill: #2d3748; }
+  .axis { font-size: 10.5px; fill: #4a5568; }
+  .val { font-size: 10px; font-weight: 600; fill: #1a202c; }
+  .leg { font-size: 11px; fill: #2d3748; }
+</style>
+<rect width="1080" height="440" fill="#ffffff"/>
+<text x="76" y="25" class="title">NVMe3 随机读 IOPS 与带宽随请求大小变化曲线（512 B – 16 KiB, libaio O_DIRECT）</text>
+<line x1="76" y1="45" x2="102" y2="45" stroke="#2b6cb0" stroke-width="2.4"/>
+<text x="108" y="49" class="leg">8 线程, QD=32</text>
+<line x1="241" y1="45" x2="267" y2="45" stroke="#63b3ed" stroke-width="2.0" stroke-dasharray="5,3"/>
+<text x="273" y="49" class="leg">8 线程, QD=64</text>
+<line x1="406" y1="45" x2="432" y2="45" stroke="#2f855a" stroke-width="2.0" stroke-dasharray="3,2"/>
+<text x="438" y="49" class="leg">16 线程, QD=32</text>
+<line x1="571" y1="45" x2="597" y2="45" stroke="#d69e2e" stroke-width="2.0" stroke-dasharray="6,3"/>
+<text x="603" y="49" class="leg">16 线程, QD=64</text>
+<text x="76.0" y="60" class="sub">随机读 IOPS（kIOPS）— 4K 为 8K 的 1.92×</text>
+<rect x="76.0" y="68" width="453.0" height="310.0" fill="#fafafa" stroke="#cbd5e0"/>
+<line x1="76.0" y1="378.0" x2="529.0" y2="378.0" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="69.0" y="381.5" text-anchor="end" class="axis">0k</text>
+<line x1="76.0" y1="324.1" x2="529.0" y2="324.1" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="69.0" y="327.6" text-anchor="end" class="axis">200k</text>
+<line x1="76.0" y1="270.2" x2="529.0" y2="270.2" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="69.0" y="273.7" text-anchor="end" class="axis">400k</text>
+<line x1="76.0" y1="216.3" x2="529.0" y2="216.3" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="69.0" y="219.8" text-anchor="end" class="axis">600k</text>
+<line x1="76.0" y1="162.3" x2="529.0" y2="162.3" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="69.0" y="165.8" text-anchor="end" class="axis">800k</text>
+<line x1="76.0" y1="108.4" x2="529.0" y2="108.4" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="69.0" y="111.9" text-anchor="end" class="axis">1000k</text>
+<line x1="76.0" y1="68" x2="76.0" y2="378.0" stroke="#edf2f7" stroke-width="0.8"/>
+<text x="76.0" y="396.0" text-anchor="middle" class="axis" font-weight="600">512B</text>
+<line x1="166.6" y1="68" x2="166.6" y2="378.0" stroke="#edf2f7" stroke-width="0.8"/>
+<text x="166.6" y="396.0" text-anchor="middle" class="axis" font-weight="600">1K</text>
+<line x1="257.2" y1="68" x2="257.2" y2="378.0" stroke="#edf2f7" stroke-width="0.8"/>
+<text x="257.2" y="396.0" text-anchor="middle" class="axis" font-weight="600">2K</text>
+<line x1="347.8" y1="68" x2="347.8" y2="378.0" stroke="#edf2f7" stroke-width="0.8"/>
+<text x="347.8" y="396.0" text-anchor="middle" class="axis" font-weight="600">4K</text>
+<line x1="438.4" y1="68" x2="438.4" y2="378.0" stroke="#edf2f7" stroke-width="0.8"/>
+<text x="438.4" y="396.0" text-anchor="middle" class="axis" font-weight="600">8K</text>
+<line x1="529.0" y1="68" x2="529.0" y2="378.0" stroke="#edf2f7" stroke-width="0.8"/>
+<text x="529.0" y="396.0" text-anchor="middle" class="axis" font-weight="600">16K</text>
+<polyline fill="none" stroke="#2b6cb0" stroke-width="2.4" points="76.0,121.4 166.6,122.6 257.2,117.4 347.8,204.8 438.4,287.5 529.0,332.0"/>
+<circle cx="76.0" cy="121.4" r="3.2" fill="#2b6cb0"/>
+<text x="76.0" y="112.4" text-anchor="middle" class="val" fill="#1a365d">952k</text>
+<circle cx="166.6" cy="122.6" r="3.2" fill="#2b6cb0"/>
+<text x="166.6" y="113.6" text-anchor="middle" class="val" fill="#1a365d">948k</text>
+<circle cx="257.2" cy="117.4" r="3.2" fill="#2b6cb0"/>
+<text x="257.2" y="108.4" text-anchor="middle" class="val" fill="#1a365d">967k</text>
+<circle cx="347.8" cy="204.8" r="3.2" fill="#2b6cb0"/>
+<text x="347.8" y="195.8" text-anchor="middle" class="val" fill="#1a365d">643k</text>
+<circle cx="438.4" cy="287.5" r="3.2" fill="#2b6cb0"/>
+<text x="438.4" y="278.5" text-anchor="middle" class="val" fill="#1a365d">336k</text>
+<circle cx="529.0" cy="332.0" r="3.2" fill="#2b6cb0"/>
+<text x="529.0" y="323.0" text-anchor="middle" class="val" fill="#1a365d">171k</text>
+<polyline fill="none" stroke="#63b3ed" stroke-width="2.0" stroke-dasharray="5,3" points="76.0,122.2 166.6,97.6 257.2,105.6 347.8,204.6 438.4,287.7 529.0,331.9"/>
+<circle cx="76.0" cy="122.2" r="3.2" fill="#63b3ed"/>
+<circle cx="166.6" cy="97.6" r="3.2" fill="#63b3ed"/>
+<circle cx="257.2" cy="105.6" r="3.2" fill="#63b3ed"/>
+<circle cx="347.8" cy="204.6" r="3.2" fill="#63b3ed"/>
+<circle cx="438.4" cy="287.7" r="3.2" fill="#63b3ed"/>
+<circle cx="529.0" cy="331.9" r="3.2" fill="#63b3ed"/>
+<polyline fill="none" stroke="#2f855a" stroke-width="2.0" stroke-dasharray="3,2" points="76.0,118.4 166.6,121.7 257.2,117.1 347.8,205.2 438.4,288.3 529.0,332.0"/>
+<circle cx="76.0" cy="118.4" r="3.2" fill="#2f855a"/>
+<circle cx="166.6" cy="121.7" r="3.2" fill="#2f855a"/>
+<circle cx="257.2" cy="117.1" r="3.2" fill="#2f855a"/>
+<circle cx="347.8" cy="205.2" r="3.2" fill="#2f855a"/>
+<circle cx="438.4" cy="288.3" r="3.2" fill="#2f855a"/>
+<circle cx="529.0" cy="332.0" r="3.2" fill="#2f855a"/>
+<polyline fill="none" stroke="#d69e2e" stroke-width="2.0" stroke-dasharray="6,3" points="76.0,120.1 166.6,119.0 257.2,123.9 347.8,204.9 438.4,288.1 529.0,332.0"/>
+<circle cx="76.0" cy="120.1" r="3.2" fill="#d69e2e"/>
+<circle cx="166.6" cy="119.0" r="3.2" fill="#d69e2e"/>
+<circle cx="257.2" cy="123.9" r="3.2" fill="#d69e2e"/>
+<circle cx="347.8" cy="204.9" r="3.2" fill="#d69e2e"/>
+<circle cx="438.4" cy="288.1" r="3.2" fill="#d69e2e"/>
+<circle cx="529.0" cy="332.0" r="3.2" fill="#d69e2e"/>
+<text x="302.5" y="426" text-anchor="middle" class="axis">随机读请求大小（bs）</text>
+<text x="597.0" y="60" class="sub">随机读带宽（MiB/s）— ≥4K 触及 ~2,600 MiB/s 天花板</text>
+<rect x="597.0" y="68" width="453.0" height="310.0" fill="#fafafa" stroke="#cbd5e0"/>
+<line x1="597.0" y1="378.0" x2="1050.0" y2="378.0" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="590.0" y="381.5" text-anchor="end" class="axis">0</text>
+<line x1="597.0" y1="326.3" x2="1050.0" y2="326.3" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="590.0" y="329.8" text-anchor="end" class="axis">500</text>
+<line x1="597.0" y1="274.7" x2="1050.0" y2="274.7" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="590.0" y="278.2" text-anchor="end" class="axis">1000</text>
+<line x1="597.0" y1="223.0" x2="1050.0" y2="223.0" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="590.0" y="226.5" text-anchor="end" class="axis">1500</text>
+<line x1="597.0" y1="171.3" x2="1050.0" y2="171.3" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="590.0" y="174.8" text-anchor="end" class="axis">2000</text>
+<line x1="597.0" y1="119.7" x2="1050.0" y2="119.7" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="590.0" y="123.2" text-anchor="end" class="axis">2500</text>
+<line x1="597.0" y1="68.0" x2="1050.0" y2="68.0" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="590.0" y="71.5" text-anchor="end" class="axis">3000</text>
+<line x1="597.0" y1="68" x2="597.0" y2="378.0" stroke="#edf2f7" stroke-width="0.8"/>
+<text x="597.0" y="396.0" text-anchor="middle" class="axis" font-weight="600">512B</text>
+<line x1="687.6" y1="68" x2="687.6" y2="378.0" stroke="#edf2f7" stroke-width="0.8"/>
+<text x="687.6" y="396.0" text-anchor="middle" class="axis" font-weight="600">1K</text>
+<line x1="778.2" y1="68" x2="778.2" y2="378.0" stroke="#edf2f7" stroke-width="0.8"/>
+<text x="778.2" y="396.0" text-anchor="middle" class="axis" font-weight="600">2K</text>
+<line x1="868.8" y1="68" x2="868.8" y2="378.0" stroke="#edf2f7" stroke-width="0.8"/>
+<text x="868.8" y="396.0" text-anchor="middle" class="axis" font-weight="600">4K</text>
+<line x1="959.4" y1="68" x2="959.4" y2="378.0" stroke="#edf2f7" stroke-width="0.8"/>
+<text x="959.4" y="396.0" text-anchor="middle" class="axis" font-weight="600">8K</text>
+<line x1="1050.0" y1="68" x2="1050.0" y2="378.0" stroke="#edf2f7" stroke-width="0.8"/>
+<text x="1050.0" y="396.0" text-anchor="middle" class="axis" font-weight="600">16K</text>
+<polyline fill="none" stroke="#2b6cb0" stroke-width="2.4" points="597.0,330.0 687.6,282.4 778.2,182.9 868.8,118.6 959.4,106.9 1050.0,102.6"/>
+<circle cx="597.0" cy="330.0" r="3.2" fill="#2b6cb0"/>
+<text x="597.0" y="321.0" text-anchor="middle" class="val" fill="#1a365d">465</text>
+<circle cx="687.6" cy="282.4" r="3.2" fill="#2b6cb0"/>
+<text x="687.6" y="273.4" text-anchor="middle" class="val" fill="#1a365d">925</text>
+<circle cx="778.2" cy="182.9" r="3.2" fill="#2b6cb0"/>
+<text x="778.2" y="173.9" text-anchor="middle" class="val" fill="#1a365d">1888</text>
+<circle cx="868.8" cy="118.6" r="3.2" fill="#2b6cb0"/>
+<text x="868.8" y="133.6" text-anchor="middle" class="val" fill="#1a365d">2511</text>
+<circle cx="959.4" cy="106.9" r="3.2" fill="#2b6cb0"/>
+<text x="959.4" y="121.9" text-anchor="middle" class="val" fill="#1a365d">2624</text>
+<circle cx="1050.0" cy="102.6" r="3.2" fill="#2b6cb0"/>
+<text x="1050.0" y="117.6" text-anchor="middle" class="val" fill="#1a365d">2665</text>
+<polyline fill="none" stroke="#63b3ed" stroke-width="2.0" stroke-dasharray="5,3" points="597.0,330.1 687.6,273.0 778.2,174.1 868.8,118.3 959.4,107.7 1050.0,101.8"/>
+<circle cx="597.0" cy="330.1" r="3.2" fill="#63b3ed"/>
+<circle cx="687.6" cy="273.0" r="3.2" fill="#63b3ed"/>
+<circle cx="778.2" cy="174.1" r="3.2" fill="#63b3ed"/>
+<circle cx="868.8" cy="118.3" r="3.2" fill="#63b3ed"/>
+<circle cx="959.4" cy="107.7" r="3.2" fill="#63b3ed"/>
+<circle cx="1050.0" cy="101.8" r="3.2" fill="#63b3ed"/>
+<polyline fill="none" stroke="#2f855a" stroke-width="2.0" stroke-dasharray="3,2" points="597.0,329.4 687.6,282.1 778.2,182.7 868.8,119.3 959.4,109.3 1050.0,102.4"/>
+<circle cx="597.0" cy="329.4" r="3.2" fill="#2f855a"/>
+<circle cx="687.6" cy="282.1" r="3.2" fill="#2f855a"/>
+<circle cx="778.2" cy="182.7" r="3.2" fill="#2f855a"/>
+<circle cx="868.8" cy="119.3" r="3.2" fill="#2f855a"/>
+<circle cx="959.4" cy="109.3" r="3.2" fill="#2f855a"/>
+<circle cx="1050.0" cy="102.4" r="3.2" fill="#2f855a"/>
+<polyline fill="none" stroke="#d69e2e" stroke-width="2.0" stroke-dasharray="6,3" points="597.0,329.7 687.6,281.1 778.2,187.8 868.8,118.8 959.4,108.9 1050.0,102.3"/>
+<circle cx="597.0" cy="329.7" r="3.2" fill="#d69e2e"/>
+<circle cx="687.6" cy="281.1" r="3.2" fill="#d69e2e"/>
+<circle cx="778.2" cy="187.8" r="3.2" fill="#d69e2e"/>
+<circle cx="868.8" cy="118.8" r="3.2" fill="#d69e2e"/>
+<circle cx="959.4" cy="108.9" r="3.2" fill="#d69e2e"/>
+<circle cx="1050.0" cy="102.3" r="3.2" fill="#d69e2e"/>
+<text x="823.5" y="426" text-anchor="middle" class="axis">随机读请求大小（bs）</text>
+</svg>

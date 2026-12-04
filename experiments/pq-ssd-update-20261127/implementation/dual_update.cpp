@@ -267,12 +267,13 @@ namespace hvs_update {
                                                                  &std::free };
     size_t capacity = 0;
 
-    explicit RepairCoordinates(size_t pages) : offset(pages, missing) {}
+    size_t page_len = page_bytes;
+    explicit RepairCoordinates(size_t pages, size_t len = page_bytes) : offset(pages, missing), page_len(len) {}
     void preload(PageStore &store, const std::vector<uint64_t> &pages,
                  IOStats &stats) {
       for (auto page : loaded)
         offset[page] = missing;
-      const auto bytes = pages.size() * page_bytes;
+      const auto bytes = pages.size() * page_len;
       if (bytes > capacity) {
         buffer.reset();
         void *aligned = nullptr;
@@ -294,7 +295,7 @@ namespace hvs_update {
     const unsigned char *read(uint64_t page) const {
       require(page < offset.size() && offset[page] != missing,
               "topology planner omitted a repair coordinate");
-      return buffer.get() + uint64_t(offset[page]) * page_bytes;
+      return buffer.get() + uint64_t(offset[page]) * page_len;
     }
   };
 
@@ -436,6 +437,8 @@ namespace hvs_update {
                 options.base_graph == "B" && options.consolidate_ratio > 0 && options.consolidate_ratio <= 1,
             "unsupported update options");
     require(options.pq_page_bytes == page_bytes || options.pq_page_bytes == 4096, "unsupported PQ page length");
+    require(options.coord_page_bytes == page_bytes || options.coord_page_bytes == 4096,
+            "unsupported coordinate page length");
     require(!options.scan_live_center || !options.center_state.empty(), "live center scan needs initial state");
     require(options.deferred_backlinks <= 3 &&
                 (options.deferred_backlinks <= 1 || options.acar_angle) &&
@@ -486,7 +489,9 @@ namespace hvs_update {
     topo_per_page_ = page_bytes / record_bytes_;
     require(get<uint64_t>(meta) == topo_per_page_, "topology packing mismatch");
     require(d1_ && d2_ && uint64_t(d1_ + d2_) * 4 <= page_bytes, "unsupported dimensions");
-    coord_per_page_ = page_bytes / (uint64_t(d1_ + d2_) * 4);
+    coord_per_page_ = options_.coord_page_bytes / (uint64_t(d1_ + d2_) * 4);
+    require(coord_per_page_ >= 1 && (uint64_t(d1_ + d2_) * 4) * coord_per_page_ == options_.coord_page_bytes,
+            "coordinate record does not tile coordinate page evenly");
     unsigned ne = get<uint32_t>(meta);
     require(ne > 0 && ne <= initial_, "invalid entry set");
     std::vector<uint32_t> initial_entries;
@@ -501,23 +506,27 @@ namespace hvs_update {
     require(pq1_.get_dim() == d1_ && pq2_.get_dim() == d2_, "codebook dimension mismatch");
     topology_loc_ = std::make_unique<uint32_t[]>(options_.max_points);
     coordinate_loc_ = std::make_unique<uint32_t[]>(options_.max_points);
-    tags_ = std::make_unique<uint64_t[]>(options_.max_points);
+    tags_ = std::make_unique<std::atomic<uint64_t>[]>(options_.max_points);
     consolidated_ = std::make_unique<std::atomic<bool>[]>(options_.max_points);
     for (uint32_t id = 0; id < options_.max_points; ++id) {
       topology_loc_[id] = coordinate_loc_[id] = id;
+      tags_[id].store(0, std::memory_order_relaxed);
       consolidated_[id].store(false, std::memory_order_relaxed);
     }
     tag_to_id_.reserve(options_.max_points);
     if (!options_.initial_tags.empty()) {
       std::ifstream tags(options_.initial_tags, std::ios::binary);
-      require(bool(tags.read(reinterpret_cast<char *>(tags_.get()), uint64_t(initial_) * sizeof(uint64_t))) &&
+      std::vector<uint64_t> raw_tags(initial_);
+      require(bool(tags.read(reinterpret_cast<char *>(raw_tags.data()), uint64_t(initial_) * sizeof(uint64_t))) &&
                   tags.peek() == EOF,
               "invalid initial tag file");
+      for (uint32_t id = 0; id < initial_; ++id)
+        tags_[id].store(raw_tags[id], std::memory_order_relaxed);
     }
     for (uint32_t id = 0; id < initial_; ++id) {
       if (options_.initial_tags.empty())
-        tags_[id] = id;
-      require(tag_to_id_.emplace(tags_[id], id).second, "duplicate initial tag");
+        tags_[id].store(id, std::memory_order_relaxed);
+      require(tag_to_id_.emplace(tags_[id].load(std::memory_order_relaxed), id).second, "duplicate initial tag");
       committed_.set(id);
       accounted_.set(id);
     }
@@ -597,7 +606,8 @@ namespace hvs_update {
         std::array<std::string, file_count>{dir + "/graph.pages", dir + "/coordinates.pages", dir + "/pq.pages"},
         std::array<uint64_t, file_count>{pages(options_.max_points, topo_per_page_),
                                          pages(options_.max_points, coord_per_page_), pages(pq_capacity, pq_per_page_)},
-        options_.dram, options_.pq_page_bytes, options_.read_only_coordinates, options_.concurrent_query);
+        options_.dram, options_.pq_page_bytes, options_.read_only_coordinates, options_.concurrent_query,
+        options_.coord_page_bytes);
     IOStats stats;
     Context context(*store_, stats);
     require(options_.pq_cache_percent == 0 || options_.pq_cache_percent == 5 || options_.pq_cache_percent == 20,
@@ -657,8 +667,10 @@ namespace hvs_update {
         }
     }
 #ifdef HVS_CONCURRENT_QUERY
+    require(!options_.reclaim_slots || options_.concurrent_query, "reclaim_slots requires concurrent_query");
     if (options_.concurrent_query) {
       require(!options_.pq_sparse, "concurrent_query does not support pq_sparse");
+      reclaim_pool_ = std::make_shared<ReclaimPool>();
       auto pos = std::make_shared<std::vector<uint32_t>>(options_.max_points);
       if (pq_positions_.empty()) {
         std::iota(pos->begin(), pos->end(), 0U);
@@ -669,6 +681,8 @@ namespace hvs_update {
       published_pq_positions_ = std::move(pos);
       store_->init_versions(make_navigation(entry_frontier_, center1_, center2_, published_pq_positions_), initial_);
     }
+#else
+    require(!options_.reclaim_slots, "reclaim_slots requires HVS_CONCURRENT_QUERY");
 #endif
   }
   DualUpdate::~DualUpdate() = default;
@@ -1028,8 +1042,12 @@ namespace hvs_update {
   }
   void DualUpdate::export_tags(const std::string &path) {
     std::unique_lock<std::shared_mutex> lock(batch_mutex_);
+    const uint32_t n = allocated();
+    std::vector<uint64_t> raw(n);
+    for (uint32_t id = 0; id < n; ++id)
+      raw[id] = tags_[id].load(std::memory_order_acquire);
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
-    out.write(reinterpret_cast<const char *>(tags_.get()), uint64_t(allocated()) * sizeof(uint64_t));
+    out.write(reinterpret_cast<const char *>(raw.data()), uint64_t(n) * sizeof(uint64_t));
     require(bool(out), "tag export failed");
   }
   void DualUpdate::export_deleted(const std::string &path) {
@@ -1378,7 +1396,7 @@ namespace hvs_update {
                                                         loc % coord_per_page_ * (d1_ + d2_) * 4);
       float a = query_distance_->compare(x, xy, d1_), b = query_distance_->compare(y, xy + d1_, d2_);
       result.push_back(
-          {id, tags_[id], alpha * std::sqrt(std::max(0.f, a)) + (1 - alpha) * std::sqrt(std::max(0.f, b))});
+          {id, tags_[id].load(std::memory_order_acquire), alpha * std::sqrt(std::max(0.f, a)) + (1 - alpha) * std::sqrt(std::max(0.f, b))});
       ++work.exact_evaluations;
     }
     std::sort(result.begin(), result.end(), [](const QueryResult &a, const QueryResult &b) {
@@ -1680,18 +1698,25 @@ void DualUpdate::refresh_intervals(IOStats &stats, unsigned threads, unsigned mi
 #endif
   require(!failed_batch_ && options_.deferred_backlinks == 1 && threads && min_stale && min_stale <= options_.degree,
           "explicit refresh requires a healthy deferred-backlink index");
-  store_->begin_batch();
+  const bool chunked = options_.refresh_chunk_groups > 0;
+  if (!chunked)
+    store_->begin_batch();
   try {
-    refresh_backlinks(stats, threads, min_stale, options_.acar_angle != 0);
-    store_->flush_batch(stats, options_.insert_batch_writes);
+    refresh_backlinks(stats, threads, min_stale, options_.acar_angle != 0, chunked);
+    if (!chunked)
+      store_->flush_batch(stats, options_.insert_batch_writes);
   } catch (...) {
     failed_batch_ = true;
     throw;
   }
 }
 void DualUpdate::refresh_backlinks(IOStats &stats, unsigned threads,
-                                   unsigned min_stale, bool force_active) {
+                                   unsigned min_stale, bool force_active, bool chunked_batch) {
   const auto start = profile_now();
+  const unsigned eff_threads =
+      (options_.refresh_max_threads > 0 && options_.refresh_max_threads < threads)
+          ? options_.refresh_max_threads
+          : threads;
   std::vector<std::pair<uint64_t, std::vector<uint32_t> > > groups;
   for (uint32_t id = 0; id < allocated(); ++id) {
     if (unsigned(__builtin_popcountll(
@@ -1704,8 +1729,8 @@ void DualUpdate::refresh_backlinks(IOStats &stats, unsigned threads,
     groups.back().second.push_back(id);
     ++stats.backlink_refresh_rows;
   }
-  std::vector<IOStats> per_worker(threads);
-  std::vector<std::exception_ptr> errors(threads);
+  std::vector<IOStats> per_worker(eff_threads);
+  std::vector<std::exception_ptr> errors(eff_threads);
   std::atomic<bool> failed{ false };
   const auto coordinate_file = static_cast<unsigned>(File::coordinates);
   auto ids = [](const auto &row) {
@@ -1783,32 +1808,57 @@ void DualUpdate::refresh_backlinks(IOStats &stats, unsigned threads,
   };
 #ifdef HVS_CONCURRENT_QUERY
   if (options_.concurrent_query) {
-    ensure_update_pool(threads);
+    ensure_update_pool(eff_threads);
     auto *parent_lock_stats = concurrent::tls_lock_stats();
-    std::vector<concurrent::LockWaitStats> worker_locks(threads);
-    std::vector<std::future<void>> futures;
-    futures.reserve(threads);
-    for (unsigned w = 0; w < threads; ++w) {
-      futures.push_back(update_pool_->submit([&, w](unsigned) {
-        concurrent::LockStatsScope scope(parent_lock_stats ? &worker_locks[w] : nullptr);
-        auto &local = per_worker[w];
-        local.detail_profile = options_.detail_profile;
-        local.update_cache = update_caches_.empty() ? nullptr : update_caches_[w].get();
-        const size_t begin = groups.size() * w / threads;
-        const size_t end = groups.size() * (w + 1) / threads;
-        for (size_t i = begin; i < end; ++i)
-          run_refresh_group(i, w, local);
-      }));
+    std::vector<concurrent::LockWaitStats> worker_locks(eff_threads);
+    const size_t chunk_sz =
+        (chunked_batch && options_.refresh_chunk_groups > 0) ? size_t(options_.refresh_chunk_groups) : groups.size();
+    const auto pace_t0 = std::chrono::steady_clock::now();
+    uint64_t rows_done = 0;
+    for (size_t c_begin = 0; c_begin < groups.size(); c_begin += std::max<size_t>(1, chunk_sz)) {
+      const size_t c_end = std::min(groups.size(), c_begin + std::max<size_t>(1, chunk_sz));
+      if (chunked_batch)
+        store_->begin_batch();
+      const size_t c_len = c_end - c_begin;
+      std::vector<std::future<void>> futures;
+      futures.reserve(eff_threads);
+      for (unsigned w = 0; w < eff_threads; ++w) {
+        futures.push_back(update_pool_->submit([&, w, c_begin, c_len](unsigned) {
+          concurrent::LockStatsScope scope(parent_lock_stats ? &worker_locks[w] : nullptr);
+          auto &local = per_worker[w];
+          local.detail_profile = options_.detail_profile;
+          local.update_cache = update_caches_.empty() ? nullptr : update_caches_[w].get();
+          const size_t begin = c_begin + c_len * w / eff_threads;
+          const size_t end = c_begin + c_len * (w + 1) / eff_threads;
+          for (size_t i = begin; i < end; ++i)
+            run_refresh_group(i, w, local);
+        }));
+      }
+      for (auto &f : futures)
+        f.get();
+      for (const auto &error : errors)
+        if (error)
+          std::rethrow_exception(error);
+      if (chunked_batch)
+        store_->flush_batch(stats, options_.insert_batch_writes);
+      if (options_.refresh_rate_rows_per_s > 0.0) {
+        for (size_t i = c_begin; i < c_end; ++i)
+          rows_done += groups[i].second.size();
+        const double target_s = double(rows_done) / options_.refresh_rate_rows_per_s;
+        const auto target_tp = pace_t0 + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                                             std::chrono::duration<double>(target_s));
+        const auto now_tp = std::chrono::steady_clock::now();
+        if (target_tp > now_tp)
+          std::this_thread::sleep_until(target_tp);
+      }
     }
-    for (auto &f : futures)
-      f.get();
     if (parent_lock_stats)
       for (const auto &wl : worker_locks)
         parent_lock_stats->add(wl);
   } else
 #endif
   {
-#pragma omp parallel num_threads(threads)
+#pragma omp parallel num_threads(eff_threads)
     {
       const unsigned worker = omp_get_thread_num();
       auto &local = per_worker[worker];
@@ -1853,12 +1903,43 @@ void DualUpdate::refresh_backlinks(IOStats &stats, unsigned threads,
 #ifdef HVS_PROFILE_PHASES
       wait.stop();
 #endif
-      require(tag_to_id_.find(tag) == tag_to_id_.end(), "tag already allocated (IDs are never reused)");
-      id = next_id_.load(std::memory_order_relaxed);
-      require(id < options_.max_points, "max-points exhausted");
-      tags_[id] = tag;
-      tag_to_id_.emplace(tag, id);
-      next_id_.store(id + 1, std::memory_order_release);
+      require(tag_to_id_.find(tag) == tag_to_id_.end(), "tag already allocated");
+      bool reused = false;
+#ifdef HVS_CONCURRENT_QUERY
+      if (options_.reclaim_slots && options_.concurrent_query && reclaim_pool_) {
+        std::lock_guard<std::mutex> rlock(reclaim_pool_->mutex);
+        if (!reclaim_pool_->free_ids.empty()) {
+          id = reclaim_pool_->free_ids.front();
+          reclaim_pool_->free_ids.pop_front();
+          reused = true;
+        }
+      }
+#endif
+      if (reused) {
+        const uint64_t old_tag = tags_[id].load(std::memory_order_acquire);
+        auto old_it = tag_to_id_.find(old_tag);
+        if (old_it != tag_to_id_.end() && old_it->second == id)
+          tag_to_id_.erase(old_it);
+        {
+          std::lock_guard<std::mutex> dguard(deletion_mutex_);
+          committed_.clear(id);
+          accounted_.clear(id);
+          deleted_.clear(id);
+          consolidated_[id].store(false, std::memory_order_release);
+          ledger_.reset_reclaimed(id);
+        }
+        tags_[id].store(tag, std::memory_order_release);
+        tag_to_id_.emplace(tag, id);
+#ifdef HVS_CONCURRENT_QUERY
+        reclaim_pool_->total_reused.fetch_add(1, std::memory_order_relaxed);
+#endif
+      } else {
+        id = next_id_.load(std::memory_order_relaxed);
+        require(id < options_.max_points, "max-points exhausted");
+        tags_[id].store(tag, std::memory_order_release);
+        tag_to_id_.emplace(tag, id);
+        next_id_.store(id + 1, std::memory_order_release);
+      }
     }
     // A failed insert consumes its ID and remains uncommitted. No old ID or
     // physical slot is recycled, including after consolidation.
@@ -3239,7 +3320,7 @@ void DualUpdate::refresh_backlinks(IOStats &stats, unsigned threads,
       if (block.end > block.first)
         finalize();
       stats.repair_block_plan_ns += profile_now() - begin;
-      RepairCoordinates resident(physical_pages);
+      RepairCoordinates resident(physical_pages, options_.coord_page_bytes);
       std::vector<std::vector<Edge> > outputs(jobs.size());
       for (const auto &batch : blocks) {
         resident.preload(*store_, batch.pages, stats);
@@ -3387,7 +3468,7 @@ void DualUpdate::refresh_backlinks(IOStats &stats, unsigned threads,
       put(out, deleted[j]);
     }
     for (uint32_t id = 0; id < allocated(); ++id) {
-      put(out, tags_[id]);
+      put(out, tags_[id].load(std::memory_order_acquire));
       put(out, uint8_t(consolidated(id)));
     }
     put(out, uint32_t(entry_frontier_.size()));

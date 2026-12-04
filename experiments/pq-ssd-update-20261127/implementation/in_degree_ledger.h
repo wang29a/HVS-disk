@@ -40,6 +40,12 @@ public:
     count_[id].fetch_add(amount, std::memory_order_acq_rel);
     positive_[id].store(1, std::memory_order_release);
   }
+  // Reset a reclaimed slot before reuse (must have zero indegree).
+  void reset_reclaimed(uint32_t id) {
+    if (count_[id].load(std::memory_order_acquire) != 0)
+      throw std::runtime_error("cannot reclaim slot with positive indegree");
+    positive_[id].store(0, std::memory_order_release);
+  }
   std::vector<uint32_t> snapshot(uint32_t n) const {
     std::vector<uint32_t> v(n);
     for (uint32_t i = 0; i < n; ++i)

@@ -62,6 +62,9 @@ namespace hvs_update::concurrent {
     bool dram() const noexcept {
       return dram_;
     }
+    uint64_t allocated_bytes() const noexcept {
+      return allocated_bytes_.load(std::memory_order_acquire);
+    }
 
     void read_pages(const std::vector<std::pair<uint64_t, unsigned char *>> &requests) const;
     void write_pages(const std::vector<PhysicalWrite> &requests);
