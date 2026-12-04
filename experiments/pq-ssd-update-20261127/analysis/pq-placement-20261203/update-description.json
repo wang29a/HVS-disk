@@ -1,0 +1,26 @@
+{
+  "layout_seconds": 2.950019847135991,
+  "simulation_seconds": 3.84371979534626,
+  "counting_seconds": 10.902941937092692,
+  "extents": {
+    "cluster-infinite": {
+      "initial_pages": 37989,
+      "end_pages": 37989
+    },
+    "cluster-finite": {
+      "initial_pages": 35156,
+      "end_pages": 37551
+    },
+    "cluster-append": {
+      "initial_pages": 35156,
+      "end_pages": 41406
+    },
+    "BFS-append": {
+      "initial_pages": 31250,
+      "end_pages": 37500
+    }
+  },
+  "baseline_reconciled_queries": 185000,
+  "batches": 10,
+  "new_zero_indegree": 0
+}

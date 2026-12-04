@@ -1,0 +1,36 @@
+{
+  "state": "PASSED",
+  "records": {
+    "G1/legacy": {
+      "graph": "3e3bfc02832e9e1eae8ed7e78e6dd0d69b1932bd42c730e8c2c861cdbdf74080",
+      "search": 6157998624661465922,
+      "incoming": false,
+      "edges": 239686
+    },
+    "G1/explicit": {
+      "graph": "3e3bfc02832e9e1eae8ed7e78e6dd0d69b1932bd42c730e8c2c861cdbdf74080",
+      "search": 6157998624661465922,
+      "incoming": false,
+      "edges": 239686
+    },
+    "ACAR10/legacy": {
+      "graph": "bd78c9b6db093182c35ee70c28b69e3f98175586dc2d20537801ad598527002c",
+      "search": 11675288801913611492,
+      "incoming": true,
+      "edges": 239150
+    },
+    "ACAR10/explicit": {
+      "graph": "bd78c9b6db093182c35ee70c28b69e3f98175586dc2d20537801ad598527002c",
+      "search": 11675288801913611492,
+      "incoming": true,
+      "edges": 239150
+    },
+    "DEG/explicit": {
+      "graph": "e12c5aac30010a5542d6fdd9c983ed5c6261c5d3c56aa1b1591947fd853083a8",
+      "search": 6506293647811114292,
+      "incoming": true,
+      "edges": 239641
+    }
+  },
+  "driver": "4a70b7fecfc0202f2de748436be7350d6e2d7691b0a8733341d3652113d62d0c"
+}

@@ -1,0 +1,16 @@
+{
+  "G1-insert": {
+    "suffix": "/mnt/pmem0/wz-pq-laion-full-diagnosis-20261201/G1-insert-coord-suffix.pages",
+    "suffix_sha256": "e2a633fc9c476259a7ba095a2467e022dc83ded44d46563384c0e5ab609e1e85",
+    "full_sha256": "605c266e025edec8c79e04aa61f6fe35de298ae675607fdda00b57970f49d5dd",
+    "prefix_bytes": 41542262784,
+    "extent": 43590270976
+  },
+  "G3-final-insert": {
+    "suffix": "/mnt/pmem0/wz-pq-laion-full-diagnosis-20261201/G3-final-insert-coord-suffix.pages",
+    "suffix_sha256": "137104f729d6c494aa3ff689aa208b16a9c2f59ba7692f463dd4b2dad302fadd",
+    "full_sha256": "fb0ca33d1f0b43b4c48cd15203470a958868c02453c0c8f290faa8374ed8d01e",
+    "prefix_bytes": 41542262784,
+    "extent": 43590270976
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "0.1": {
+    "affected_queries": 51,
+    "queries": 500,
+    "method": "retain unaffected exact rows; exhaustively recompute impacted rows",
+    "sha256": "fe441679c0c77aeef6cca432b4e818a8bed2504cea8585711c47ca3d039614f3"
+  },
+  "0.3": {
+    "affected_queries": 53,
+    "queries": 500,
+    "method": "retain unaffected exact rows; exhaustively recompute impacted rows",
+    "sha256": "211f5bc5f1437f33e36d4ee8fea1056679abea7159d956c046425fcb5d5be1e0"
+  },
+  "0.5": {
+    "affected_queries": 61,
+    "queries": 500,
+    "method": "archived exhaustive first checkpoint",
+    "sha256": "df550cb9efee634df855d3a4df90dc47379b692827babd31dac93849308d3379"
+  },
+  "0.7": {
+    "affected_queries": 55,
+    "queries": 500,
+    "method": "retain unaffected exact rows; exhaustively recompute impacted rows",
+    "sha256": "89ca7a0ebf6d386c75a4e70151f1767906530a52af9fc50b025063044ca849c4"
+  },
+  "0.9": {
+    "affected_queries": 54,
+    "queries": 500,
+    "method": "retain unaffected exact rows; exhaustively recompute impacted rows",
+    "sha256": "a807ce3786a4947648e13918a191ba5fff91e4ff571832fe4a6c55bee7c1acbb"
+  }
+}

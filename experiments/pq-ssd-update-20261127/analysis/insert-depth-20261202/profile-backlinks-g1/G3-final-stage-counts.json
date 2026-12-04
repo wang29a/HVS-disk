@@ -1,0 +1,74 @@
+{
+  "other": {
+    "reads": [
+      1,
+      23,
+      1
+    ],
+    "edit_requests": [
+      509059,
+      150001,
+      103126
+    ]
+  },
+  "search": {
+    "reads": [
+      1886404,
+      0,
+      170266158
+    ],
+    "edit_requests": [
+      0,
+      0,
+      0
+    ]
+  },
+  "prune": {
+    "reads": [
+      0,
+      9950804,
+      0
+    ],
+    "edit_requests": [
+      0,
+      0,
+      0
+    ]
+  },
+  "backlink": {
+    "reads": [
+      405062,
+      30769626,
+      0
+    ],
+    "edit_requests": [
+      2843080,
+      0,
+      0
+    ]
+  },
+  "refresh": {
+    "reads": [
+      0,
+      0,
+      0
+    ],
+    "edit_requests": [
+      0,
+      0,
+      0
+    ]
+  },
+  "repack": {
+    "reads": [
+      0,
+      0,
+      0
+    ],
+    "edit_requests": [
+      0,
+      0,
+      0
+    ]
+  }
+}

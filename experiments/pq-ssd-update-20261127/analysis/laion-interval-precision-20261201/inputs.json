@@ -1,0 +1,14 @@
+{
+  "2M": {
+    "image": "/mnt/pmem0/wz-pq-laion-interval-precision-20261201/initial-2M",
+    "truth": "/mnt/pmem3/wz-pq-ssd-update-20261127/ground-truth/delete-020000",
+    "ids": "/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/pq-update-round5-20261129/delete-01-0.bin",
+    "points": 2000000
+  },
+  "full": {
+    "image": "/mnt/pmem0/wz-pq-laion-interval-precision-20261201/initial-full",
+    "truth": "/mnt/pmem0/wz-pq-laion-full-diagnosis-20261201/first-delete-truth",
+    "ids": "/mnt/pmem2/wz-pq-update-laion-full-20261201/inputs/delete-01.bin",
+    "points": 10642155
+  }
+}

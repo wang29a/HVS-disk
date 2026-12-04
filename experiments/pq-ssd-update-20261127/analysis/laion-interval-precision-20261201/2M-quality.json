@@ -1,0 +1,536 @@
+{
+  "G1": {
+    "width_pct": 48.78057763769442,
+    "interval_us": 101.06579516489292,
+    "prune_inclusive_us": 301.6249978007916,
+    "source_distances_per_repair": 65.2853272273928,
+    "peer_distances_per_repair": 1224.6333987541248,
+    "interval_solves_per_repair": 2449.2667975082495,
+    "repair_nodes": 486084,
+    "interval_samples": 7611,
+    "audit": {
+      "phase": "quality_audit",
+      "batch": 1,
+      "live": 1980000,
+      "allocated": 2000000,
+      "unreachable_live": 2311,
+      "zero_indegree_live": 2307,
+      "stale_edges": 0,
+      "edges": 56624698,
+      "interval_width_sum": 2762185477,
+      "incoming_checked": false
+    },
+    "queries": {
+      "0.1": {
+        "status": "ok",
+        "L": 125.45454545454528,
+        "pq_pages": 1094.7516363636357,
+        "bracket": [
+          100,
+          128
+        ],
+        "recall": [
+          0.938,
+          0.9512
+        ]
+      },
+      "0.3": {
+        "status": "ok",
+        "L": 88.31168831168827,
+        "pq_pages": 940.6985714285711,
+        "bracket": [
+          80,
+          96
+        ],
+        "recall": [
+          0.942,
+          0.9574
+        ]
+      },
+      "0.5": {
+        "status": "ok",
+        "L": 83.04761904761894,
+        "pq_pages": 915.9915238095232,
+        "bracket": [
+          80,
+          96
+        ],
+        "recall": [
+          0.9484,
+          0.9568
+        ]
+      },
+      "0.7": {
+        "status": "ok",
+        "L": 93.84615384615377,
+        "pq_pages": 975.0548461538457,
+        "bracket": [
+          80,
+          96
+        ],
+        "recall": [
+          0.941,
+          0.9514
+        ]
+      },
+      "0.9": {
+        "status": "ok",
+        "L": 119.93939393939388,
+        "pq_pages": 1108.4061212121208,
+        "bracket": [
+          100,
+          128
+        ],
+        "recall": [
+          0.9406,
+          0.9538
+        ]
+      }
+    }
+  },
+  "ACAR10": {
+    "width_pct": 50.175749096256936,
+    "interval_us": 62.47892366311917,
+    "prune_inclusive_us": 158.9517977798076,
+    "source_distances_per_repair": 50.113422782893494,
+    "peer_distances_per_repair": 584.9247784333572,
+    "interval_solves_per_repair": 1169.8495568667145,
+    "repair_nodes": 486084,
+    "interval_samples": 7611,
+    "audit": {
+      "phase": "quality_audit",
+      "batch": 1,
+      "live": 1980000,
+      "allocated": 2000000,
+      "unreachable_live": 2111,
+      "zero_indegree_live": 2107,
+      "stale_edges": 0,
+      "edges": 56542066,
+      "interval_width_sum": 2837040517,
+      "incoming_checked": true
+    },
+    "queries": {
+      "0.1": {
+        "status": "ok",
+        "L": 132.1411764705882,
+        "pq_pages": 1270.878964705882,
+        "bracket": [
+          128,
+          160
+        ],
+        "recall": [
+          0.9478,
+          0.9648
+        ]
+      },
+      "0.3": {
+        "status": "ok",
+        "L": 77.9294117647058,
+        "pq_pages": 1016.4905647058819,
+        "bracket": [
+          64,
+          80
+        ],
+        "recall": [
+          0.9352,
+          0.9522
+        ]
+      },
+      "0.5": {
+        "status": "ok",
+        "L": 85.81818181818181,
+        "pq_pages": 1074.5227272727273,
+        "bracket": [
+          80,
+          96
+        ],
+        "recall": [
+          0.946,
+          0.957
+        ]
+      },
+      "0.7": {
+        "status": "ok",
+        "L": 97.3333333333332,
+        "pq_pages": 1128.3473333333327,
+        "bracket": [
+          96,
+          100
+        ],
+        "recall": [
+          0.9496,
+          0.9508
+        ]
+      },
+      "0.9": {
+        "status": "ok",
+        "L": 118.52307692307679,
+        "pq_pages": 1257.7299692307683,
+        "bracket": [
+          100,
+          128
+        ],
+        "recall": [
+          0.9414,
+          0.9544
+        ]
+      }
+    }
+  },
+  "ACAR20": {
+    "width_pct": 49.137431897963005,
+    "interval_us": 72.20822993036394,
+    "prune_inclusive_us": 195.02891177039362,
+    "source_distances_per_repair": 50.113422782893494,
+    "peer_distances_per_repair": 761.7478378222694,
+    "interval_solves_per_repair": 1523.4956756445388,
+    "repair_nodes": 486084,
+    "interval_samples": 7611,
+    "audit": {
+      "phase": "quality_audit",
+      "batch": 1,
+      "live": 1980000,
+      "allocated": 2000000,
+      "unreachable_live": 2116,
+      "zero_indegree_live": 2112,
+      "stale_edges": 0,
+      "edges": 56181506,
+      "interval_width_sum": 2760614925,
+      "incoming_checked": true
+    },
+    "queries": {
+      "0.1": {
+        "status": "ok",
+        "L": 132.19672131147524,
+        "pq_pages": 1237.4609180327861,
+        "bracket": [
+          128,
+          160
+        ],
+        "recall": [
+          0.9484,
+          0.9606
+        ]
+      },
+      "0.3": {
+        "status": "ok",
+        "L": 78.7415730337078,
+        "pq_pages": 1009.0413258426963,
+        "bracket": [
+          64,
+          80
+        ],
+        "recall": [
+          0.9336,
+          0.9514
+        ]
+      },
+      "0.5": {
+        "status": "ok",
+        "L": 87.40740740740739,
+        "pq_pages": 1077.5884074074074,
+        "bracket": [
+          80,
+          96
+        ],
+        "recall": [
+          0.945,
+          0.9558
+        ]
+      },
+      "0.7": {
+        "status": "ok",
+        "L": 99.14285714285708,
+        "pq_pages": 1127.9911428571424,
+        "bracket": [
+          96,
+          100
+        ],
+        "recall": [
+          0.9478,
+          0.9506
+        ]
+      },
+      "0.9": {
+        "status": "ok",
+        "L": 118.36065573770477,
+        "pq_pages": 1217.3777049180321,
+        "bracket": [
+          100,
+          128
+        ],
+        "recall": [
+          0.942,
+          0.9542
+        ]
+      }
+    }
+  },
+  "ACAR30": {
+    "width_pct": 49.02521877999712,
+    "interval_us": 73.67585021679149,
+    "prune_inclusive_us": 201.27130426222627,
+    "source_distances_per_repair": 50.113422782893494,
+    "peer_distances_per_repair": 793.8687243357115,
+    "interval_solves_per_repair": 1587.737448671423,
+    "repair_nodes": 486084,
+    "interval_samples": 7611,
+    "audit": {
+      "phase": "quality_audit",
+      "batch": 1,
+      "live": 1980000,
+      "allocated": 2000000,
+      "unreachable_live": 2115,
+      "zero_indegree_live": 2111,
+      "stale_edges": 0,
+      "edges": 56146015,
+      "interval_width_sum": 2752570669,
+      "incoming_checked": true
+    },
+    "queries": {
+      "0.1": {
+        "status": "ok",
+        "L": 136.88888888888886,
+        "pq_pages": 1254.904222222222,
+        "bracket": [
+          128,
+          160
+        ],
+        "recall": [
+          0.946,
+          0.9604
+        ]
+      },
+      "0.3": {
+        "status": "ok",
+        "L": 78.56179775280896,
+        "pq_pages": 1006.2646741573031,
+        "bracket": [
+          64,
+          80
+        ],
+        "recall": [
+          0.9338,
+          0.9516
+        ]
+      },
+      "0.5": {
+        "status": "ok",
+        "L": 87.40740740740739,
+        "pq_pages": 1077.1541851851853,
+        "bracket": [
+          80,
+          96
+        ],
+        "recall": [
+          0.945,
+          0.9558
+        ]
+      },
+      "0.7": {
+        "status": "ok",
+        "L": 97.99999999999991,
+        "pq_pages": 1125.2909999999995,
+        "bracket": [
+          96,
+          100
+        ],
+        "recall": [
+          0.9484,
+          0.9516
+        ]
+      },
+      "0.9": {
+        "status": "ok",
+        "L": 117.77777777777771,
+        "pq_pages": 1207.9314920634918,
+        "bracket": [
+          100,
+          128
+        ],
+        "recall": [
+          0.942,
+          0.9546
+        ]
+      }
+    }
+  },
+  "ACAR45": {
+    "width_pct": 49.01397501329323,
+    "interval_us": 73.74619117067402,
+    "prune_inclusive_us": 202.0031091292863,
+    "source_distances_per_repair": 50.113422782893494,
+    "peer_distances_per_repair": 797.956017889912,
+    "interval_solves_per_repair": 1595.912035779824,
+    "repair_nodes": 486084,
+    "interval_samples": 7611,
+    "audit": {
+      "phase": "quality_audit",
+      "batch": 1,
+      "live": 1980000,
+      "allocated": 2000000,
+      "unreachable_live": 2117,
+      "zero_indegree_live": 2113,
+      "stale_edges": 0,
+      "edges": 56135689,
+      "interval_width_sum": 2751433258,
+      "incoming_checked": true
+    },
+    "queries": {
+      "0.1": {
+        "status": "ok",
+        "L": 135.05882352941174,
+        "pq_pages": 1245.6248529411764,
+        "bracket": [
+          128,
+          160
+        ],
+        "recall": [
+          0.947,
+          0.9606
+        ]
+      },
+      "0.3": {
+        "status": "ok",
+        "L": 78.39999999999998,
+        "pq_pages": 1005.1943999999999,
+        "bracket": [
+          64,
+          80
+        ],
+        "recall": [
+          0.9338,
+          0.9518
+        ]
+      },
+      "0.5": {
+        "status": "ok",
+        "L": 87.40740740740739,
+        "pq_pages": 1076.6150740740738,
+        "bracket": [
+          80,
+          96
+        ],
+        "recall": [
+          0.945,
+          0.9558
+        ]
+      },
+      "0.7": {
+        "status": "ok",
+        "L": 97.99999999999991,
+        "pq_pages": 1125.1509999999994,
+        "bracket": [
+          96,
+          100
+        ],
+        "recall": [
+          0.9486,
+          0.9514
+        ]
+      },
+      "0.9": {
+        "status": "ok",
+        "L": 117.77777777777771,
+        "pq_pages": 1207.3464761904759,
+        "bracket": [
+          100,
+          128
+        ],
+        "recall": [
+          0.942,
+          0.9546
+        ]
+      }
+    }
+  },
+  "DEG": {
+    "width_pct": 48.86048744976327,
+    "interval_us": 64.04320168177638,
+    "prune_inclusive_us": 194.7727968046675,
+    "source_distances_per_repair": 50.113422782893494,
+    "peer_distances_per_repair": 792.9028048650027,
+    "interval_solves_per_repair": 1585.8056097300055,
+    "repair_nodes": 486084,
+    "interval_samples": 7611,
+    "audit": {
+      "phase": "quality_audit",
+      "batch": 1,
+      "live": 1980000,
+      "allocated": 2000000,
+      "unreachable_live": 2143,
+      "zero_indegree_live": 2139,
+      "stale_edges": 0,
+      "edges": 56594550,
+      "interval_width_sum": 2765237300,
+      "incoming_checked": true
+    },
+    "queries": {
+      "0.1": {
+        "status": "ok",
+        "L": 135.64179104477603,
+        "pq_pages": 1230.053611940298,
+        "bracket": [
+          128,
+          160
+        ],
+        "recall": [
+          0.9468,
+          0.9602
+        ]
+      },
+      "0.3": {
+        "status": "ok",
+        "L": 80.79999999999991,
+        "pq_pages": 1010.3073999999995,
+        "bracket": [
+          80,
+          96
+        ],
+        "recall": [
+          0.9496,
+          0.9576
+        ]
+      },
+      "0.5": {
+        "status": "ok",
+        "L": 83.55555555555543,
+        "pq_pages": 1042.9375555555548,
+        "bracket": [
+          80,
+          96
+        ],
+        "recall": [
+          0.9484,
+          0.9556
+        ]
+      },
+      "0.7": {
+        "status": "ok",
+        "L": 93.05263157894726,
+        "pq_pages": 1097.6634210526308,
+        "bracket": [
+          80,
+          96
+        ],
+        "recall": [
+          0.9438,
+          0.9514
+        ]
+      },
+      "0.9": {
+        "status": "ok",
+        "L": 122.9090909090909,
+        "pq_pages": 1246.6727272727273,
+        "bracket": [
+          100,
+          128
+        ],
+        "recall": [
+          0.941,
+          0.952
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "images": {
+    "G1-insert": "/mnt/nvme3/wz/pq-update-laion-full-retest-20261201/G1-insert",
+    "G3-final-insert": "/mnt/nvme3/wz/pq-update-laion-full-retest-20261201/G3-final-insert",
+    "full-B": "/mnt/nvme3/wz/pq-update-laion-full-retest-20261201/full-B"
+  },
+  "tail_start": 10142154,
+  "tail_positions": {
+    "full-B": 10142154,
+    "G1-insert": 10642156,
+    "G3-final-insert": 11142158
+  }
+}

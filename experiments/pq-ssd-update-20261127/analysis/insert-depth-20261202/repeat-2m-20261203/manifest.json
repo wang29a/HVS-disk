@@ -1,0 +1,147 @@
+{
+  "seeds": [
+    20261203,
+    20261204,
+    20261205
+  ],
+  "schedule": [
+    [
+      20261203,
+      "G1",
+      100
+    ],
+    [
+      20261203,
+      "G3-final",
+      100
+    ],
+    [
+      20261203,
+      "G1",
+      50
+    ],
+    [
+      20261203,
+      "G3-final",
+      50
+    ],
+    [
+      20261203,
+      "G1",
+      60
+    ],
+    [
+      20261203,
+      "G3-final",
+      60
+    ],
+    [
+      20261204,
+      "G1",
+      50
+    ],
+    [
+      20261204,
+      "G3-final",
+      50
+    ],
+    [
+      20261204,
+      "G1",
+      60
+    ],
+    [
+      20261204,
+      "G3-final",
+      60
+    ],
+    [
+      20261204,
+      "G1",
+      100
+    ],
+    [
+      20261204,
+      "G3-final",
+      100
+    ],
+    [
+      20261205,
+      "G1",
+      60
+    ],
+    [
+      20261205,
+      "G3-final",
+      60
+    ],
+    [
+      20261205,
+      "G1",
+      100
+    ],
+    [
+      20261205,
+      "G3-final",
+      100
+    ],
+    [
+      20261205,
+      "G1",
+      50
+    ],
+    [
+      20261205,
+      "G3-final",
+      50
+    ]
+  ],
+  "driver_sha256": "8aa47469550bca47eedccd3bebbbf11a6a2e3b07d06d6e2940115ebdaa207cf8",
+  "frozen_inputs": {
+    "initial": 1000000,
+    "batches": 10,
+    "batch_size": 20000,
+    "files": {
+      "graph.pages": "53ae68444853e5cfef83097f8e8bcf46371d3f759ac64acec4af58020edf60c9",
+      "index.meta": "85d918cf5cf066a3ebe3c5f25902b9dc67d219b461006ac5ce5140673df57366",
+      "pq.pages": "e1ad08fa0d7a04d1b7bbb09ddb90dc2f0c8d84d696ee9b4b72eafb052306d0f0",
+      "positions.u32": "c1c537573310847e2648c9148f0210803a3d43fccf8714fe85a9a83d4c861114",
+      "center.sum": "aa41a95b32a286a6a4e365bdb4cc814efcc429f3dc548779e88afac386eaa64f",
+      "centers.bin": "8808b6bef1cc42ff06af866914b976b2d14434d0200a010520d5993e759f98f1",
+      "coordinates.pages": "abd979bf2e71711b3a84f7495411b9191dabc09588c4ee955ab054efd0c6d457",
+      "emb_pq_pivots.bin": "2317b91314db7be9e5ddb0c18e109d364a24a3888b8639593c5ff491eac8164c",
+      "loc_pq_pivots.bin": "f7c3828e7d33e24db71d1ffdb0df42fca0728f379473bd8eec875b8055ddf656"
+    },
+    "inserts": {
+      "insert-01-0.bin": "57246ad277aa33b3ed927667f94485f3c5dd63ca36e352d4ef43f776769dd9be",
+      "insert-01-1.bin": "a28f4c8c221466f71fee63becf81add483024e6d9fa498359916e96ba42be530",
+      "insert-02-0.bin": "7288e0115cdcf64b79235fb2410e468d502e216535b152331036fca91f35b973",
+      "insert-02-1.bin": "c6693650d93343b65bccab622793855a2b10261ec13773ef1c6c68f414be8d96",
+      "insert-03-0.bin": "2e93a57fe825675baf200d13dce75974210ab761ad613aec67e67ed9facb88b9",
+      "insert-03-1.bin": "11ff8a391ea9d6a6c42151476b76689adb3543143917b0cefb3129fa4e0893c0",
+      "insert-04-0.bin": "b98b93a09b3bd4735abac45445fb0acd040bb3f04c914a7ee50e03b9dbc03765",
+      "insert-04-1.bin": "367db29708749bb743166b75f5f305f7e6012b836eb3fcb05ade3c12465d29af",
+      "insert-05-0.bin": "2d3245461f65e5d8fe6778509b3fdcb5e8a38efcd93a59e7f05c6aa5c24acd84",
+      "insert-05-1.bin": "81e543eea8f27f472804dd7ac47281ef2084ce8d18bb5fc91ec7ee6e356ad553",
+      "insert-06-0.bin": "8d606e9f528783b5a4680b211d4ededcc01e60469ffc84a9d26aed2cc52d35e2",
+      "insert-06-1.bin": "a35fc3919978a4be34350fce873f386ec7f1790d8f7c785a6a5ba39b059d698c",
+      "insert-07-0.bin": "cd4b09410b1550b52f35e9157316b8038242513264d4ba7ca4733a1dd03582a7",
+      "insert-07-1.bin": "5eb3fbd7993ccab55f2051b8a31d5bbccc2a06ecaf3b7773697c99dac944dd9a",
+      "insert-08-0.bin": "22184398013cf4ec98397abab2373bfc6f631698853fe9024c4ad59fc0c7f486",
+      "insert-08-1.bin": "3b39a4fd458c10c11a8da1a8904ea96533233428245a1431e42a35e92efd394b",
+      "insert-09-0.bin": "c74696b8b8eeb236a100a094a2d63238a23b03c608d68e74d1042678c2971b9f",
+      "insert-09-1.bin": "3455bc27e0859291add1017adcf13dbff38278019614fb38e33d89a7b628e4db",
+      "insert-10-0.bin": "7361c9ad66ae6b0ff472b7a59b8678fb6904268ddfbc54e15ce0e024e651809d",
+      "insert-10-1.bin": "07b581f50d75243b72a330b8742ef3553ec79584f85d1c6016d973172d542e1c"
+    },
+    "truth": {
+      "gt-0.1.bin": "e7b828feafe06ad050f9cda79732e6850c9f89802af06514df0dc8fd46239e5a",
+      "gt-0.3.bin": "e1a002b4f7b981ccf69049e32227f0c85c8e9ec6174a3f238b625cbac5ec36b9",
+      "gt-0.5.bin": "0b15ba7958332b2f7ceeba1059268cd3ef5ed77763512ae3b43ad7a853217fdb",
+      "gt-0.7.bin": "6e90e06769d0f060ee0f7cc8d17bff21ab0d8526d27222f6920f437cf8c0b624",
+      "gt-0.9.bin": "4645e1b8aca9011a9d31133254bad5eb368358dc3f5bf0cdc0348afad2408a59",
+      "x.bin": "b4edc36588521b9187752221b61953d39ca2011d6e884e16698ec27963d740b0",
+      "y.bin": "883f913a458b56916f1a2e48f0585bfcf7584d51a6e2bda5be63c16c462b78b0"
+    }
+  }
+}

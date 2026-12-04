@@ -1,0 +1,6 @@
+{
+  "free_bytes": 138523009024,
+  "planned_bytes": 62819730348,
+  "reserve_gib": 25,
+  "coordinate_mode": "shared prefix and exact archive tails"
+}

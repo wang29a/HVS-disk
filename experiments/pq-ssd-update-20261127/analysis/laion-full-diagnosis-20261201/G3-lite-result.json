@@ -1,0 +1,726 @@
+{
+  "update": {
+    "phase": "delete",
+    "batch": 1,
+    "points": 106421,
+    "seconds": 83.1757,
+    "points_per_s": 1279.47,
+    "update_cpu_us": 548770342,
+    "uniform_update_simd": true,
+    "peak_rss_kib_process": 52571396,
+    "merge_threads": 8,
+    "mark_ns": 13132996,
+    "repair_simd_exact": true,
+    "update_start_ns": 1864835598559732,
+    "update_end_ns": 1864918774260348,
+    "shared_cache_bytes": 0,
+    "shared_cache_hits": 0,
+    "shared_cache_misses": 0,
+    "preload_seconds": 0,
+    "preload_pages": 0,
+    "pq_page_bytes": 4096,
+    "topology_read_pages": 945703,
+    "topology_overlay_reads": 0,
+    "topology_private_hits": 10642155,
+    "topology_duplicate_prefetch": 10216468,
+    "topology_write_pages": 425404,
+    "topology_write_bytes": 3484909568,
+    "backlink_topology_read_pages": 0,
+    "backlink_topology_overlay_reads": 0,
+    "coordinates_read_pages": 104598283,
+    "coordinates_overlay_reads": 0,
+    "coordinates_private_hits": 104493052,
+    "coordinates_duplicate_prefetch": 194,
+    "coordinates_write_pages": 0,
+    "coordinates_write_bytes": 0,
+    "backlink_coordinates_read_pages": 0,
+    "backlink_coordinates_overlay_reads": 0,
+    "pq_read_pages": 0,
+    "pq_overlay_reads": 0,
+    "pq_private_hits": 0,
+    "pq_duplicate_prefetch": 0,
+    "pq_write_pages": 0,
+    "pq_write_bytes": 0,
+    "backlink_pq_read_pages": 0,
+    "backlink_pq_overlay_reads": 0,
+    "backlink_prune_calls": 0,
+    "coordinate_requests": 0,
+    "repair_nodes": 2577651,
+    "repair_unique_vectors": 0,
+    "repair_candidate_uses": 0,
+    "repair_blocks": 0,
+    "repair_block_peak_bytes": 0,
+    "repair_block_read_ns": 0,
+    "repair_pq_load_ns": 0,
+    "repair_block_plan_ns": 0,
+    "repair_coordinate_pages": 104492360,
+    "repair_source_pairs": 101914903,
+    "repair_candidate_pairs": 1149614759,
+    "repair_shortlist_pairs": 0,
+    "repair_pq_pages": 0,
+    "repair_pq_codes": 0,
+    "repair_multi_affected": 375218,
+    "repair_deleted_edges": 2995042,
+    "entry_score_vectors": 0,
+    "entry_score_pages": 0,
+    "entry_score_reused": 2577651,
+    "repair_write_rounds": 15554,
+    "repair_write_max": 48,
+    "repair_scan_ns": 923020394,
+    "write_batches": 425404,
+    "update_cache_hits": 0,
+    "update_cache_misses": 0,
+    "backlink_refresh_ns": 0,
+    "backlink_refresh_rows": 0,
+    "backlink_refresh_prefilter_rows": 0,
+    "backlink_refresh_coordinates": 0,
+    "distance_pairs": 1251529662,
+    "pq_cache_bytes": 0,
+    "incoming_bytes": 0,
+    "repair_rows": [
+      1843608,
+      379738,
+      354305
+    ],
+    "interval_ns": 317992659490,
+    "prefilter_rows": 0,
+    "prefilter_pairs": 0,
+    "prefilter_removed": 0,
+    "prefilter_protected": 0,
+    "pq_hole_inserts": 0,
+    "pq_append_inserts": 0,
+    "overlay_peak_bytes": 0,
+    "overlay_peak_pq_bytes": 0,
+    "phase_ns": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "reprune_ns": 0,
+    "insert_flush_ns": 0,
+    "consolidate_plan_ns": 1224622940,
+    "consolidate_prune_ns": 506173405891,
+    "consolidate_write_ns": 15180111083,
+    "consolidate_repair_wall_ns": 65864421291,
+    "consolidate_entry_ns": 236888761,
+    "repair_ns": [
+      322931633200,
+      119994294900,
+      79098377784
+    ],
+    "pq_table_ns": 0,
+    "pq_lookup_ns": 0,
+    "pareto_ns": 0,
+    "pq_resident_copy_ns": 0,
+    "append_lock_ns": 0,
+    "entry_lock_ns": 0,
+    "overlay_lock_ns": 0,
+    "reverse_lock_ns": 0,
+    "prefilter_ns": 0,
+    "entry_mean_ns": 2286,
+    "entry_score_ns": 15613516,
+    "entry_frontier_ns": 221234805,
+    "entry_mean_pages": 0,
+    "entry_mean_io_ns": 0,
+    "repair_cpu_ns": 525648595646,
+    "center_delta_ns": 158834083,
+    "center_delta_pages": 105923,
+    "insert_center_ns": 0,
+    "repair_lock_ns": 15695247525,
+    "repair_read_io_ns": [
+      0,
+      88734290,
+      0
+    ],
+    "repair_prefilter_ns": [
+      0,
+      0,
+      0
+    ],
+    "repair_tier_nodes": [
+      1843608,
+      379738,
+      354305
+    ],
+    "repair_tiers": [
+      {
+        "distance_pairs": [
+          64374303,
+          725112117,
+          0
+        ],
+        "range_counts": [
+          74446018,
+          1450224234
+        ],
+        "origins": [
+          64374303,
+          0,
+          0
+        ],
+        "output_degree": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          9,
+          21,
+          60,
+          170,
+          449,
+          905,
+          2000,
+          4065,
+          7611,
+          14037,
+          23614,
+          37701,
+          56506,
+          77296,
+          78744,
+          81336,
+          83641,
+          87336,
+          93489,
+          101559,
+          112767,
+          127914,
+          148142,
+          172083,
+          193408,
+          194679,
+          144065,
+          0
+        ],
+        "steps": [
+          {
+            "cpu_ns": 5134465846,
+            "wall_ns": 5090863324,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 733346653,
+            "wall_ns": 683979517,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 646902419,
+            "wall_ns": 634411169,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 314057978363,
+            "wall_ns": 315082669094,
+            "lock_ns": 9908035562,
+            "read_ns": [
+              0,
+              53487228,
+              0
+            ],
+            "rounds": [
+              0,
+              1843608,
+              0
+            ],
+            "requests": [
+              0,
+              66217797,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "distance_pairs": [
+          21253328,
+          267879396,
+          0
+        ],
+        "range_counts": [
+          23064049,
+          535758792
+        ],
+        "origins": [
+          8591109,
+          0,
+          12662219
+        ],
+        "output_degree": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          2,
+          13,
+          40,
+          85,
+          251,
+          554,
+          1202,
+          2384,
+          4416,
+          8110,
+          13200,
+          20513,
+          28806,
+          35553,
+          40746,
+          42879,
+          41324,
+          36279,
+          29199,
+          22044,
+          15876,
+          11431,
+          7873,
+          5175,
+          3591,
+          2485,
+          1701,
+          1137,
+          824,
+          535,
+          408,
+          1099
+        ],
+        "steps": [
+          {
+            "cpu_ns": 855678358,
+            "wall_ns": 842965158,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 3561036641,
+            "wall_ns": 3574058883,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 147044903,
+            "wall_ns": 132448713,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 114744363625,
+            "wall_ns": 115117845304,
+            "lock_ns": 3278144872,
+            "read_ns": [
+              0,
+              19882132,
+              0
+            ],
+            "rounds": [
+              0,
+              668594,
+              0
+            ],
+            "requests": [
+              0,
+              21633017,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "distance_pairs": [
+          16287272,
+          156623246,
+          0
+        ],
+        "range_counts": [
+          17713176,
+          313246492
+        ],
+        "origins": [
+          5285436,
+          0,
+          11001836
+        ],
+        "output_degree": [
+          808,
+          145,
+          25,
+          78,
+          201,
+          505,
+          1062,
+          2058,
+          3460,
+          5384,
+          7964,
+          11132,
+          14737,
+          18529,
+          22880,
+          26710,
+          30202,
+          32471,
+          33421,
+          32250,
+          28818,
+          23234,
+          17695,
+          12911,
+          8842,
+          5825,
+          4099,
+          2771,
+          1835,
+          1252,
+          818,
+          645,
+          416,
+          287,
+          228,
+          153,
+          116,
+          78,
+          55,
+          41,
+          164
+        ],
+        "steps": [
+          {
+            "cpu_ns": 682553389,
+            "wall_ns": 668258015,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 2826508203,
+            "wall_ns": 2838587204,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 136079859,
+            "wall_ns": 123528207,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 74919976668,
+            "wall_ns": 75174273040,
+            "lock_ns": 2509067091,
+            "read_ns": [
+              0,
+              15364930,
+              0
+            ],
+            "rounds": [
+              0,
+              524901,
+              0
+            ],
+            "requests": [
+              0,
+              16641546,
+              0
+            ]
+          }
+        ]
+      }
+    ],
+    "repair_serial": [
+      {
+        "cpu_ns": 1220329200,
+        "wall_ns": 1224615270,
+        "lock_ns": 39723887,
+        "read_ns": [
+          424344,
+          2069377,
+          0
+        ],
+        "rounds": [
+          10841,
+          105923,
+          0
+        ],
+        "requests": [
+          520299,
+          105923,
+          0
+        ]
+      },
+      {
+        "cpu_ns": 15144405961,
+        "wall_ns": 15180111276,
+        "lock_ns": 28255542,
+        "read_ns": [
+          255316,
+          0,
+          0
+        ],
+        "rounds": [
+          8863,
+          0,
+          0
+        ],
+        "requests": [
+          425404,
+          0,
+          0
+        ]
+      },
+      {
+        "cpu_ns": 242820518,
+        "wall_ns": 243399402,
+        "lock_ns": 0,
+        "read_ns": [
+          0,
+          0,
+          0
+        ],
+        "rounds": [
+          0,
+          0,
+          0
+        ],
+        "requests": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "device_reads": 0,
+    "device_read_bytes": 0,
+    "device_writes": 0,
+    "device_write_bytes": 0,
+    "device_weighted_io_ms": 0
+  },
+  "audit": {
+    "phase": "quality_audit",
+    "batch": 1,
+    "live": 10535734,
+    "allocated": 10642155,
+    "unreachable_live": 29369,
+    "zero_indegree_live": 29183,
+    "stale_edges": 0,
+    "edges": 293276802,
+    "incoming_checked": false
+  },
+  "zero": {
+    "phase": "zero_delta",
+    "op": "delete",
+    "batch": 1,
+    "new_zero_indegree": 156
+  },
+  "query95": [
+    {
+      "alpha": 0.1,
+      "status": "bracketed",
+      "L_lo": 160,
+      "L_hi": 200,
+      "recall_lo": 0.9474,
+      "recall_hi": 0.9576,
+      "L": 170.1960784313723,
+      "pq_pages_per_query": 1701.5367058823517,
+      "expanded_per_query": 216.45799999999977,
+      "pq_codes_per_query": 2434.3263921568605,
+      "codes_per_expansion": 11.259867972996908
+    },
+    {
+      "alpha": 0.3,
+      "status": "bracketed",
+      "L_lo": 100,
+      "L_hi": 128,
+      "recall_lo": 0.9482,
+      "recall_hi": 0.9584,
+      "L": 104.941176470588,
+      "pq_pages_per_query": 1327.9572941176457,
+      "expanded_per_query": 142.13635294117626,
+      "pq_codes_per_query": 1856.4735294117622,
+      "codes_per_expansion": 13.074730515046266
+    },
+    {
+      "alpha": 0.5,
+      "status": "bracketed",
+      "L_lo": 128,
+      "L_hi": 160,
+      "recall_lo": 0.9492,
+      "recall_hi": 0.9626,
+      "L": 129.91044776119384,
+      "pq_pages_per_query": 1506.629552238805,
+      "expanded_per_query": 164.8740298507461,
+      "pq_codes_per_query": 2220.2248656716397,
+      "codes_per_expansion": 13.470941542319975
+    },
+    {
+      "alpha": 0.7,
+      "status": "bracketed",
+      "L_lo": 100,
+      "L_hi": 128,
+      "recall_lo": 0.9434,
+      "recall_hi": 0.9548,
+      "L": 116.21052631578937,
+      "pq_pages_per_query": 1474.8531578947361,
+      "expanded_per_query": 152.96231578947356,
+      "pq_codes_per_query": 2176.1594736842094,
+      "codes_per_expansion": 14.250153419672445
+    },
+    {
+      "alpha": 0.9,
+      "status": "bracketed",
+      "L_lo": 200,
+      "L_hi": 256,
+      "recall_lo": 0.9486,
+      "recall_hi": 0.957,
+      "L": 209.3333333333331,
+      "pq_pages_per_query": 2032.9699999999987,
+      "expanded_per_query": 246.85999999999976,
+      "pq_codes_per_query": 3213.984999999998,
+      "codes_per_expansion": 13.035824629998325
+    }
+  ]
+}

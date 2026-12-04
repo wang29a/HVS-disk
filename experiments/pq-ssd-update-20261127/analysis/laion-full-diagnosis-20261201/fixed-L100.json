@@ -1,0 +1,116 @@
+{
+  "G1-delete": [
+    {
+      "alpha": 0.9,
+      "L": 100,
+      "recall": 0.914,
+      "n": 500,
+      "pq_pages_per_query": 1204.486,
+      "expanded_per_query": 134.368,
+      "pq_codes_per_query": 1918.334,
+      "codes_per_expansion": 14.276717670874017,
+      "result_hash": 1436925243114109997
+    },
+    {
+      "alpha": 0.7,
+      "L": 100,
+      "recall": 0.944,
+      "n": 500,
+      "pq_pages_per_query": 1199.02,
+      "expanded_per_query": 132.66,
+      "pq_codes_per_query": 1920.066,
+      "codes_per_expansion": 14.473586612392582,
+      "result_hash": 3179291700307395035
+    },
+    {
+      "alpha": 0.5,
+      "L": 100,
+      "recall": 0.945,
+      "n": 500,
+      "pq_pages_per_query": 1189.588,
+      "expanded_per_query": 135.052,
+      "pq_codes_per_query": 1884.084,
+      "codes_per_expansion": 13.95080413470367,
+      "result_hash": 18411344268938688403
+    },
+    {
+      "alpha": 0.3,
+      "L": 100,
+      "recall": 0.9504,
+      "n": 500,
+      "pq_pages_per_query": 1138.186,
+      "expanded_per_query": 136.768,
+      "pq_codes_per_query": 1753.248,
+      "codes_per_expansion": 12.819138979878334,
+      "result_hash": 6702198804143314333
+    },
+    {
+      "alpha": 0.1,
+      "L": 100,
+      "recall": 0.9332,
+      "n": 500,
+      "pq_pages_per_query": 1120.136,
+      "expanded_per_query": 143.87,
+      "pq_codes_per_query": 1654.536,
+      "codes_per_expansion": 11.500215472301383,
+      "result_hash": 978318305985736726
+    }
+  ],
+  "G3-final-delete": [
+    {
+      "alpha": 0.9,
+      "L": 100,
+      "recall": 0.9176,
+      "n": 500,
+      "pq_pages_per_query": 1372.74,
+      "expanded_per_query": 136.07,
+      "pq_codes_per_query": 2100.804,
+      "codes_per_expansion": 15.439141618284706,
+      "result_hash": 2321241333237462026
+    },
+    {
+      "alpha": 0.7,
+      "L": 100,
+      "recall": 0.9434,
+      "n": 500,
+      "pq_pages_per_query": 1302.514,
+      "expanded_per_query": 133.46,
+      "pq_codes_per_query": 2016.596,
+      "codes_per_expansion": 15.11011539037914,
+      "result_hash": 18297952385283876640
+    },
+    {
+      "alpha": 0.5,
+      "L": 100,
+      "recall": 0.9444,
+      "n": 500,
+      "pq_pages_per_query": 1278.98,
+      "expanded_per_query": 135.322,
+      "pq_codes_per_query": 1980.296,
+      "codes_per_expansion": 14.63395456762389,
+      "result_hash": 11263995817326321469
+    },
+    {
+      "alpha": 0.3,
+      "L": 100,
+      "recall": 0.9556,
+      "n": 500,
+      "pq_pages_per_query": 1252.082,
+      "expanded_per_query": 136.882,
+      "pq_codes_per_query": 1928.042,
+      "codes_per_expansion": 14.085431247351734,
+      "result_hash": 17638894802495831276
+    },
+    {
+      "alpha": 0.1,
+      "L": 100,
+      "recall": 0.9374,
+      "n": 500,
+      "pq_pages_per_query": 1308.186,
+      "expanded_per_query": 142.632,
+      "pq_codes_per_query": 1954.952,
+      "codes_per_expansion": 13.70626507375624,
+      "result_hash": 8792378354873522164
+    }
+  ]
+}

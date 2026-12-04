@@ -1,0 +1,18 @@
+- 2026-12-03T15:58:03-08:00 PREFLIGHT {}
+- 2026-12-03T15:58:03-08:00 STOPPED {"error": "Command '['numactl', '--physcpubind=2', '--membind=0', '/home/wangzheng/hvs-experiments/laion-full-steady-dedup-20261201/analysis/pq-placement-20261203/build-final/driver', '--ssd-replay', '/home/wangzheng/node3-pmem-backup-20261201/data/pmem2/wz-laion-full-steady-20261201/work/pilot', '10', '0', '0', '-', '/home/wangzheng/hvs-experiments/laion-full-steady-dedup-20261201/gate/one-thread/G3-final/final-with-queries/frozen.plan', '-', '/home/wangzheng/hvs-experiments/laion-full-steady-dedup-20261201/analysis/pq-placement-20261203/small-graph.jsonl', '0', '--dram', '--steady-quality', '--uniform-update-simd', '--l-ins', '100', '--max-points', '10120', '--pq-page-kib', '4', '--merge-threads', '1', '--insert-threads', '1', '--query-threads', '1', '--report-delete-indegree', '--insert-batch-writes', '--repair-parallel-plan', '--repair-batch-writes', '--pq-order', '/home/wangzheng/node3-pmem-backup-20261201/data/pmem2/wz-laion-full-steady-20261201/work/pilot/positions.u32', '--deferred-backlinks', '1', '--repair-expand-deleted-only', '--repair-batch-reads', '--repair-entry-reuse', '--dram-export', '/dev/shm/wz-pq-placement-i_vdbmh6/small-image']' returned non-zero exit status 1."}
+- 2026-12-03T15:58:47-08:00 PREFLIGHT {}
+- 2026-12-03T15:59:03-08:00 STOPPED {"error": "[Errno 2] No such file or directory: '/dev/shm/wz-pq-placement-4p4xmonp/small-image/positions.u32'"}
+- 2026-12-03T16:00:20-08:00 PREFLIGHT {}
+- 2026-12-03T16:01:01-08:00 STATIC_LAYOUT {"layout": "BFS"}
+- 2026-12-03T16:01:15-08:00 STOPPED {"error": "Command '['/home/wangzheng/hvs-experiments/laion-full-steady-dedup-20261201/analysis/pq-placement-20261203/build-final/driver', '--ssd-replay', '/dev/shm/wz-pq-placement-7go9fmap/BFS', '0', '0', '0', '-', '/home/wangzheng/hvs-experiments/laion-full-steady-dedup-20261201/analysis/pq-placement-20261203/BFS/plan.txt', '-', '/home/wangzheng/hvs-experiments/laion-full-steady-dedup-20261201/analysis/pq-placement-20261203/BFS/results.jsonl', '0', '--dram', '--steady-quality', '--max-points', '2000000', '--pq-page-kib', '4', '--query-threads', '8', '--l-ins', '60', '--pq-order', '/dev/shm/wz-pq-placement-7go9fmap/BFS/positions.u32', '--center-state', '/dev/shm/wz-pq-placement-7go9fmap/BFS/center.sum']' returned non-zero exit status 1."}
+- 2026-12-03T16:02:08-08:00 STATIC_LAYOUT {"layout": "BFS"}
+- 2026-12-03T16:02:35-08:00 STATIC_LAYOUT {"layout": "graph-greedy"}
+- 2026-12-03T16:02:51-08:00 STATIC_LAYOUT {"layout": "similarity-X"}
+- 2026-12-03T16:03:13-08:00 STATIC_LAYOUT {"layout": "similarity-Y"}
+- 2026-12-03T16:03:35-08:00 STATIC_LAYOUT {"layout": "similarity-XY"}
+- 2026-12-03T16:03:57-08:00 UPDATE_PREP {}
+- 2026-12-03T16:03:57-08:00 STOPPED {"error": "module 'sweep' has no attribute 'small_spec'"}
+- 2026-12-03T16:04:20-08:00 UPDATE_PREP {}
+- 2026-12-03T16:04:36-08:00 UPDATE_REPLAY {}
+- 2026-12-03T16:11:15-08:00 UPDATE_COUNTING {}
+- 2026-12-03T16:11:26-08:00 COMPLETE {"report": "PQ-PLACEMENT-REPORT.md"}

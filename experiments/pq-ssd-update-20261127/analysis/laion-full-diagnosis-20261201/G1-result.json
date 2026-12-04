@@ -1,0 +1,726 @@
+{
+  "update": {
+    "phase": "delete",
+    "batch": 1,
+    "points": 106421,
+    "seconds": 160.088,
+    "points_per_s": 664.765,
+    "update_cpu_us": 1161341459,
+    "uniform_update_simd": true,
+    "peak_rss_kib_process": 52378900,
+    "merge_threads": 8,
+    "mark_ns": 13082433,
+    "repair_simd_exact": true,
+    "update_start_ns": 1864346850262640,
+    "update_end_ns": 1864506938391325,
+    "shared_cache_bytes": 0,
+    "shared_cache_hits": 0,
+    "shared_cache_misses": 0,
+    "preload_seconds": 0,
+    "preload_pages": 0,
+    "pq_page_bytes": 4096,
+    "topology_read_pages": 945703,
+    "topology_overlay_reads": 0,
+    "topology_private_hits": 10642155,
+    "topology_duplicate_prefetch": 10216468,
+    "topology_write_pages": 425404,
+    "topology_write_bytes": 3484909568,
+    "backlink_topology_read_pages": 0,
+    "backlink_topology_overlay_reads": 0,
+    "coordinates_read_pages": 172922259,
+    "coordinates_overlay_reads": 0,
+    "coordinates_private_hits": 172816528,
+    "coordinates_duplicate_prefetch": 524,
+    "coordinates_write_pages": 0,
+    "coordinates_write_bytes": 0,
+    "backlink_coordinates_read_pages": 0,
+    "backlink_coordinates_overlay_reads": 0,
+    "pq_read_pages": 0,
+    "pq_overlay_reads": 0,
+    "pq_private_hits": 0,
+    "pq_duplicate_prefetch": 0,
+    "pq_write_pages": 0,
+    "pq_write_bytes": 0,
+    "backlink_pq_read_pages": 0,
+    "backlink_pq_overlay_reads": 0,
+    "backlink_prune_calls": 0,
+    "coordinate_requests": 0,
+    "repair_nodes": 2577651,
+    "repair_unique_vectors": 0,
+    "repair_candidate_uses": 0,
+    "repair_blocks": 0,
+    "repair_block_peak_bytes": 0,
+    "repair_block_read_ns": 0,
+    "repair_pq_load_ns": 0,
+    "repair_block_plan_ns": 0,
+    "repair_coordinate_pages": 172816314,
+    "repair_source_pairs": 170239187,
+    "repair_candidate_pairs": 3183156659,
+    "repair_shortlist_pairs": 0,
+    "repair_pq_pages": 0,
+    "repair_pq_codes": 0,
+    "repair_multi_affected": 375218,
+    "repair_deleted_edges": 2995042,
+    "entry_score_vectors": 0,
+    "entry_score_pages": 0,
+    "entry_score_reused": 0,
+    "repair_write_rounds": 15593,
+    "repair_write_max": 48,
+    "repair_scan_ns": 917432666,
+    "write_batches": 425404,
+    "update_cache_hits": 0,
+    "update_cache_misses": 0,
+    "backlink_refresh_ns": 0,
+    "backlink_refresh_rows": 0,
+    "backlink_refresh_prefilter_rows": 0,
+    "backlink_refresh_coordinates": 0,
+    "distance_pairs": 3353395846,
+    "pq_cache_bytes": 0,
+    "incoming_bytes": 0,
+    "repair_rows": [
+      0,
+      0,
+      0
+    ],
+    "interval_ns": 776002533615,
+    "prefilter_rows": 0,
+    "prefilter_pairs": 0,
+    "prefilter_removed": 0,
+    "prefilter_protected": 0,
+    "pq_hole_inserts": 0,
+    "pq_append_inserts": 0,
+    "overlay_peak_bytes": 0,
+    "overlay_peak_pq_bytes": 0,
+    "phase_ns": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "reprune_ns": 0,
+    "insert_flush_ns": 0,
+    "consolidate_plan_ns": 1054774331,
+    "consolidate_prune_ns": 1108898366214,
+    "consolidate_write_ns": 15576314708,
+    "consolidate_repair_wall_ns": 142599284851,
+    "consolidate_entry_ns": 203680168,
+    "repair_ns": [
+      0,
+      0,
+      0
+    ],
+    "pq_table_ns": 0,
+    "pq_lookup_ns": 0,
+    "pareto_ns": 0,
+    "pq_resident_copy_ns": 0,
+    "append_lock_ns": 0,
+    "entry_lock_ns": 0,
+    "overlay_lock_ns": 0,
+    "reverse_lock_ns": 0,
+    "prefilter_ns": 0,
+    "entry_mean_ns": 1798,
+    "entry_score_ns": 0,
+    "entry_frontier_ns": 0,
+    "entry_mean_pages": 0,
+    "entry_mean_io_ns": 0,
+    "repair_cpu_ns": 1138074894591,
+    "center_delta_ns": 203537407,
+    "center_delta_pages": 105923,
+    "insert_center_ns": 0,
+    "repair_lock_ns": 26170617835,
+    "repair_read_io_ns": [
+      0,
+      157075089,
+      0
+    ],
+    "repair_prefilter_ns": [
+      0,
+      0,
+      0
+    ],
+    "repair_tier_nodes": [
+      2577651,
+      0,
+      0
+    ],
+    "repair_tiers": [
+      {
+        "distance_pairs": [
+          170239187,
+          3183156659,
+          0
+        ],
+        "range_counts": [
+          150464976,
+          6366313318
+        ],
+        "origins": [
+          78250848,
+          0,
+          91988339
+        ],
+        "output_degree": [
+          808,
+          151,
+          77,
+          192,
+          465,
+          977,
+          1801,
+          2919,
+          4374,
+          6576,
+          9295,
+          12217,
+          15729,
+          19519,
+          23541,
+          27976,
+          32169,
+          36627,
+          40945,
+          44759,
+          48950,
+          52542,
+          55738,
+          58872,
+          60942,
+          64033,
+          65771,
+          68254,
+          69298,
+          70931,
+          72418,
+          73462,
+          75039,
+          77739,
+          80185,
+          84036,
+          89873,
+          97763,
+          112560,
+          159683,
+          758445
+        ],
+        "steps": [
+          {
+            "cpu_ns": 22264496272,
+            "wall_ns": 22300925511,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 1035536127,
+            "wall_ns": 928316494,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 877857049,
+            "wall_ns": 881904650,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 1105181601832,
+            "wall_ns": 1108529388550,
+            "lock_ns": 26170617835,
+            "read_ns": [
+              0,
+              157075089,
+              0
+            ],
+            "rounds": [
+              0,
+              5010022,
+              0
+            ],
+            "requests": [
+              0,
+              172816314,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "distance_pairs": [
+          0,
+          0,
+          0
+        ],
+        "range_counts": [
+          0,
+          0
+        ],
+        "origins": [
+          0,
+          0,
+          0
+        ],
+        "output_degree": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "steps": [
+          {
+            "cpu_ns": 0,
+            "wall_ns": 0,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 0,
+            "wall_ns": 0,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 0,
+            "wall_ns": 0,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 0,
+            "wall_ns": 0,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "distance_pairs": [
+          0,
+          0,
+          0
+        ],
+        "range_counts": [
+          0,
+          0
+        ],
+        "origins": [
+          0,
+          0,
+          0
+        ],
+        "output_degree": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "steps": [
+          {
+            "cpu_ns": 0,
+            "wall_ns": 0,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 0,
+            "wall_ns": 0,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 0,
+            "wall_ns": 0,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 0,
+            "wall_ns": 0,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    ],
+    "repair_serial": [
+      {
+        "cpu_ns": 1051315788,
+        "wall_ns": 1054765910,
+        "lock_ns": 26221992,
+        "read_ns": [
+          400859,
+          0,
+          0
+        ],
+        "rounds": [
+          10841,
+          0,
+          0
+        ],
+        "requests": [
+          520299,
+          0,
+          0
+        ]
+      },
+      {
+        "cpu_ns": 15539683871,
+        "wall_ns": 15576315514,
+        "lock_ns": 28635398,
+        "read_ns": [
+          343721,
+          0,
+          0
+        ],
+        "rounds": [
+          8863,
+          0,
+          0
+        ],
+        "requests": [
+          425404,
+          0,
+          0
+        ]
+      },
+      {
+        "cpu_ns": 209877770,
+        "wall_ns": 210371613,
+        "lock_ns": 13866718,
+        "read_ns": [
+          0,
+          2199490,
+          0
+        ],
+        "rounds": [
+          0,
+          105945,
+          0
+        ],
+        "requests": [
+          0,
+          105945,
+          0
+        ]
+      }
+    ],
+    "device_reads": 0,
+    "device_read_bytes": 0,
+    "device_writes": 0,
+    "device_write_bytes": 0,
+    "device_weighted_io_ms": 0
+  },
+  "audit": {
+    "phase": "quality_audit",
+    "batch": 1,
+    "live": 10535734,
+    "allocated": 10642155,
+    "unreachable_live": 29402,
+    "zero_indegree_live": 29213,
+    "stale_edges": 0,
+    "edges": 299423695,
+    "incoming_checked": false
+  },
+  "zero": {
+    "phase": "zero_delta",
+    "op": "delete",
+    "batch": 1,
+    "new_zero_indegree": 186
+  },
+  "query95": [
+    {
+      "alpha": 0.1,
+      "status": "bracketed",
+      "L_lo": 128,
+      "L_hi": 128,
+      "recall_lo": 0.95,
+      "recall_hi": 0.95,
+      "L": 128.0,
+      "pq_pages_per_query": 1236.324,
+      "expanded_per_query": 172.192,
+      "pq_codes_per_query": 1891.372,
+      "codes_per_expansion": 10.984087530198847
+    },
+    {
+      "alpha": 0.3,
+      "status": "bracketed",
+      "L_lo": 80,
+      "L_hi": 96,
+      "recall_lo": 0.9396,
+      "recall_hi": 0.9504,
+      "L": 95.4074074074073,
+      "pq_pages_per_query": 1096.360296296296,
+      "expanded_per_query": 133.38874074074064,
+      "pq_codes_per_query": 1724.762148148147,
+      "codes_per_expansion": 12.931967521343537
+    },
+    {
+      "alpha": 0.5,
+      "status": "bracketed",
+      "L_lo": 100,
+      "L_hi": 128,
+      "recall_lo": 0.9408,
+      "recall_hi": 0.9564,
+      "L": 116.51282051282043,
+      "pq_pages_per_query": 1263.7002051282045,
+      "expanded_per_query": 151.0349743589743,
+      "pq_codes_per_query": 2058.3152820512814,
+      "codes_per_expansion": 13.651743298827782
+    },
+    {
+      "alpha": 0.7,
+      "status": "bracketed",
+      "L_lo": 100,
+      "L_hi": 128,
+      "recall_lo": 0.9408,
+      "recall_hi": 0.9516,
+      "L": 123.85185185185175,
+      "pq_pages_per_query": 1326.8788148148142,
+      "expanded_per_query": 156.43555555555545,
+      "pq_codes_per_query": 2194.8288148148135,
+      "codes_per_expansion": 14.042125125197858
+    },
+    {
+      "alpha": 0.9,
+      "status": "bracketed",
+      "L_lo": 160,
+      "L_hi": 200,
+      "recall_lo": 0.9392,
+      "recall_hi": 0.9532,
+      "L": 190.8571428571426,
+      "pq_pages_per_query": 1728.251028571427,
+      "expanded_per_query": 224.59851428571403,
+      "pq_codes_per_query": 2904.183485714283,
+      "codes_per_expansion": 12.945191067350043
+    }
+  ]
+}

@@ -1,0 +1,1151 @@
+{
+  "G1-insert": [
+    {
+      "0.1": {
+        "mean_us": 27069.43584905658,
+        "p99_us": 39177.10188679243,
+        "qps": 291.1713962264153,
+        "pq_read_pages": 1304.3278113207539,
+        "topology_read_pages": 177.49856603773569,
+        "coordinates_read_pages": 132.82818867924513,
+        "bounds": [
+          {
+            "L": 128,
+            "begin": 1866571.434786458,
+            "end": 1866581.524238874,
+            "recall": 0.9484,
+            "device_reads": 4685196
+          },
+          {
+            "L": 160,
+            "begin": 1866581.525803803,
+            "end": 1866593.222941224,
+            "recall": 0.959,
+            "device_reads": 5375464
+          }
+        ],
+        "source": "static-G1-insert-r1.jsonl"
+      },
+      "0.3": {
+        "mean_us": 21659.09606299212,
+        "p99_us": 31038.618110236213,
+        "qps": 360.0777559055119,
+        "pq_read_pages": 1146.580897637795,
+        "topology_read_pages": 132.82182677165352,
+        "coordinates_read_pages": 94.99212598425194,
+        "bounds": [
+          {
+            "L": 64,
+            "begin": 1866549.226699684,
+            "end": 1866560.226232503,
+            "recall": 0.9254,
+            "device_reads": 5503852
+          },
+          {
+            "L": 96,
+            "begin": 1866560.228676368,
+            "end": 1866571.432995429,
+            "recall": 0.9508,
+            "device_reads": 5460112
+          }
+        ],
+        "source": "static-G1-insert-r1.jsonl"
+      },
+      "0.5": {
+        "mean_us": 25761.18552631577,
+        "p99_us": 39801.56578947364,
+        "qps": 308.58382894736866,
+        "pq_read_pages": 1346.216157894736,
+        "topology_read_pages": 155.00584210526304,
+        "coordinates_read_pages": 120.26315789473672,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1866528.972191342,
+            "end": 1866538.98002831,
+            "recall": 0.939,
+            "device_reads": 5020561
+          },
+          {
+            "L": 128,
+            "begin": 1866538.981893995,
+            "end": 1866549.225180427,
+            "recall": 0.9542,
+            "device_reads": 4998504
+          }
+        ],
+        "source": "static-G1-insert-r1.jsonl"
+      },
+      "0.7": {
+        "mean_us": 25752.327586206877,
+        "p99_us": 35575.54827586204,
+        "qps": 303.9629655172416,
+        "pq_read_pages": 1363.360827586206,
+        "topology_read_pages": 155.0290344827585,
+        "coordinates_read_pages": 122.206896551724,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1866486.586794963,
+            "end": 1866496.653466395,
+            "recall": 0.9408,
+            "device_reads": 5005648
+          },
+          {
+            "L": 128,
+            "begin": 1866496.655246254,
+            "end": 1866506.909636727,
+            "recall": 0.9524,
+            "device_reads": 5001424
+          }
+        ],
+        "source": "static-G1-insert-r1.jsonl"
+      },
+      "0.9": {
+        "mean_us": 36796.32881355932,
+        "p99_us": 52659.80677966101,
+        "qps": 213.3618305084746,
+        "pq_read_pages": 1822.6735932203387,
+        "topology_read_pages": 230.42210169491526,
+        "coordinates_read_pages": 196.6101694915254,
+        "bounds": [
+          {
+            "L": 160,
+            "begin": 1866440.607886435,
+            "end": 1866452.529389636,
+            "recall": 0.9392,
+            "device_reads": 5800224
+          },
+          {
+            "L": 200,
+            "begin": 1866452.530719661,
+            "end": 1866464.445851305,
+            "recall": 0.951,
+            "device_reads": 5627445
+          }
+        ],
+        "source": "static-G1-insert-r1.jsonl"
+      }
+    },
+    {
+      "0.1": {
+        "mean_us": 27044.19622641507,
+        "p99_us": 39541.777358490544,
+        "qps": 291.31367924528325,
+        "pq_read_pages": 1304.3278113207539,
+        "topology_read_pages": 177.49856603773569,
+        "coordinates_read_pages": 132.82818867924513,
+        "bounds": [
+          {
+            "L": 128,
+            "begin": 1867627.348803339,
+            "end": 1867637.434963299,
+            "recall": 0.9484,
+            "device_reads": 4685196
+          },
+          {
+            "L": 160,
+            "begin": 1867637.436350003,
+            "end": 1867649.115419458,
+            "recall": 0.959,
+            "device_reads": 5375464
+          }
+        ],
+        "source": "static-G1-insert-r2.jsonl"
+      },
+      "0.3": {
+        "mean_us": 21634.134645669288,
+        "p99_us": 30966.531496062988,
+        "qps": 360.77236220472446,
+        "pq_read_pages": 1146.580897637795,
+        "topology_read_pages": 132.82182677165352,
+        "coordinates_read_pages": 94.99212598425194,
+        "bounds": [
+          {
+            "L": 64,
+            "begin": 1867605.164017779,
+            "end": 1867616.163406542,
+            "recall": 0.9254,
+            "device_reads": 5503680
+          },
+          {
+            "L": 96,
+            "begin": 1867616.165137304,
+            "end": 1867627.34699641,
+            "recall": 0.9508,
+            "device_reads": 5462792
+          }
+        ],
+        "source": "static-G1-insert-r2.jsonl"
+      },
+      "0.5": {
+        "mean_us": 25503.247368421034,
+        "p99_us": 36902.193421052616,
+        "qps": 311.59480263157917,
+        "pq_read_pages": 1346.216157894736,
+        "topology_read_pages": 155.00584210526304,
+        "coordinates_read_pages": 120.26315789473672,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1867583.630154827,
+            "end": 1867595.055124694,
+            "recall": 0.939,
+            "device_reads": 5737956
+          },
+          {
+            "L": 128,
+            "begin": 1867595.056721078,
+            "end": 1867605.161515264,
+            "recall": 0.9542,
+            "device_reads": 4995978
+          }
+        ],
+        "source": "static-G1-insert-r2.jsonl"
+      },
+      "0.7": {
+        "mean_us": 25734.56551724136,
+        "p99_us": 35620.36551724136,
+        "qps": 304.32100000000025,
+        "pq_read_pages": 1363.360827586206,
+        "topology_read_pages": 155.0290344827585,
+        "coordinates_read_pages": 122.206896551724,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1867541.248080682,
+            "end": 1867551.300300919,
+            "recall": 0.9408,
+            "device_reads": 5005630
+          },
+          {
+            "L": 128,
+            "begin": 1867551.302274045,
+            "end": 1867561.545403422,
+            "recall": 0.9524,
+            "device_reads": 5001442
+          }
+        ],
+        "source": "static-G1-insert-r2.jsonl"
+      },
+      "0.9": {
+        "mean_us": 36789.755932203385,
+        "p99_us": 53072.988135593216,
+        "qps": 213.344593220339,
+        "pq_read_pages": 1822.6735932203387,
+        "topology_read_pages": 230.42210169491526,
+        "coordinates_read_pages": 196.6101694915254,
+        "bounds": [
+          {
+            "L": 160,
+            "begin": 1867495.328171474,
+            "end": 1867507.25520777,
+            "recall": 0.9392,
+            "device_reads": 5802904
+          },
+          {
+            "L": 200,
+            "begin": 1867507.256610641,
+            "end": 1867519.172194751,
+            "recall": 0.951,
+            "device_reads": 5627445
+          }
+        ],
+        "source": "static-G1-insert-r2.jsonl"
+      }
+    },
+    {
+      "0.1": {
+        "mean_us": 27041.59811320752,
+        "p99_us": 39555.74150943394,
+        "qps": 291.38094339622666,
+        "pq_read_pages": 1304.3278113207539,
+        "topology_read_pages": 177.49856603773569,
+        "coordinates_read_pages": 132.82818867924513,
+        "bounds": [
+          {
+            "L": 128,
+            "begin": 1868036.007052302,
+            "end": 1868046.089942392,
+            "recall": 0.9484,
+            "device_reads": 4685394
+          },
+          {
+            "L": 160,
+            "begin": 1868046.091241891,
+            "end": 1868057.774868552,
+            "recall": 0.959,
+            "device_reads": 5375294
+          }
+        ],
+        "source": "static-G1-insert-r3.jsonl"
+      },
+      "0.3": {
+        "mean_us": 21637.53858267716,
+        "p99_us": 30853.16614173228,
+        "qps": 360.7027401574804,
+        "pq_read_pages": 1146.580897637795,
+        "topology_read_pages": 132.82182677165352,
+        "coordinates_read_pages": 94.99212598425194,
+        "bounds": [
+          {
+            "L": 64,
+            "begin": 1868013.841376515,
+            "end": 1868024.818404258,
+            "recall": 0.9254,
+            "device_reads": 5503680
+          },
+          {
+            "L": 96,
+            "begin": 1868024.820168446,
+            "end": 1868036.005220783,
+            "recall": 0.9508,
+            "device_reads": 5460112
+          }
+        ],
+        "source": "static-G1-insert-r3.jsonl"
+      },
+      "0.5": {
+        "mean_us": 25492.030263157878,
+        "p99_us": 36610.73289473682,
+        "qps": 311.82118421052655,
+        "pq_read_pages": 1346.216157894736,
+        "topology_read_pages": 155.00584210526304,
+        "coordinates_read_pages": 120.26315789473672,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1867993.744323619,
+            "end": 1868003.747191247,
+            "recall": 0.939,
+            "device_reads": 5020561
+          },
+          {
+            "L": 128,
+            "begin": 1868003.748569775,
+            "end": 1868013.839984393,
+            "recall": 0.9542,
+            "device_reads": 4996150
+          }
+        ],
+        "source": "static-G1-insert-r3.jsonl"
+      },
+      "0.7": {
+        "mean_us": 25696.69655172412,
+        "p99_us": 35466.36896551722,
+        "qps": 304.7251379310348,
+        "pq_read_pages": 1363.360827586206,
+        "topology_read_pages": 155.0290344827585,
+        "coordinates_read_pages": 122.206896551724,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1867951.393120165,
+            "end": 1867961.431246576,
+            "recall": 0.9408,
+            "device_reads": 5005802
+          },
+          {
+            "L": 128,
+            "begin": 1867961.433405186,
+            "end": 1867971.663212776,
+            "recall": 0.9524,
+            "device_reads": 5001252
+          }
+        ],
+        "source": "static-G1-insert-r3.jsonl"
+      },
+      "0.9": {
+        "mean_us": 36773.072881355925,
+        "p99_us": 53027.03559322033,
+        "qps": 213.57010169491528,
+        "pq_read_pages": 1822.6735932203387,
+        "topology_read_pages": 230.42210169491526,
+        "coordinates_read_pages": 196.6101694915254,
+        "bounds": [
+          {
+            "L": 160,
+            "begin": 1867905.459492713,
+            "end": 1867917.375597171,
+            "recall": 0.9392,
+            "device_reads": 5800224
+          },
+          {
+            "L": 200,
+            "begin": 1867917.376888399,
+            "end": 1867929.279723541,
+            "recall": 0.951,
+            "device_reads": 5627617
+          }
+        ],
+        "source": "static-G1-insert-r3.jsonl"
+      }
+    }
+  ],
+  "G3-final-insert": [
+    {
+      "0.1": {
+        "mean_us": 27648.671428571415,
+        "p99_us": 38624.69999999998,
+        "qps": 284.7294761904763,
+        "pq_read_pages": 1399.3144761904757,
+        "topology_read_pages": 172.829619047619,
+        "coordinates_read_pages": 131.045619047619,
+        "bounds": [
+          {
+            "L": 128,
+            "begin": 1866789.845410846,
+            "end": 1866800.236945862,
+            "recall": 0.9488,
+            "device_reads": 4966302
+          },
+          {
+            "L": 160,
+            "begin": 1866800.238226533,
+            "end": 1866810.358130188,
+            "recall": 0.9614,
+            "device_reads": 4763597
+          }
+        ],
+        "source": "static-G3-final-insert-r1.jsonl"
+      },
+      "0.3": {
+        "mean_us": 22328.679999999986,
+        "p99_us": 32137.209999999985,
+        "qps": 353.51850000000024,
+        "pq_read_pages": 1185.5149999999994,
+        "topology_read_pages": 134.29419999999993,
+        "coordinates_read_pages": 97.79999999999993,
+        "bounds": [
+          {
+            "L": 96,
+            "begin": 1866768.614275158,
+            "end": 1866779.795176299,
+            "recall": 0.9482,
+            "device_reads": 5514836
+          },
+          {
+            "L": 100,
+            "begin": 1866779.796527847,
+            "end": 1866789.844097097,
+            "recall": 0.9522,
+            "device_reads": 4949009
+          }
+        ],
+        "source": "static-G3-final-insert-r1.jsonl"
+      },
+      "0.5": {
+        "mean_us": 24293.77272727269,
+        "p99_us": 33051.269696969655,
+        "qps": 328.36415151515206,
+        "pq_read_pages": 1288.5336363636347,
+        "topology_read_pages": 144.8483030303028,
+        "coordinates_read_pages": 111.87878787878762,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1866736.169144741,
+            "end": 1866747.570986475,
+            "recall": 0.9472,
+            "device_reads": 5697964
+          },
+          {
+            "L": 128,
+            "begin": 1866747.572351632,
+            "end": 1866757.64328159,
+            "recall": 0.9538,
+            "device_reads": 4952070
+          }
+        ],
+        "source": "static-G3-final-insert-r1.jsonl"
+      },
+      "0.7": {
+        "mean_us": 25013.884210526303,
+        "p99_us": 36774.510526315775,
+        "qps": 313.92784210526327,
+        "pq_read_pages": 1343.3029473684205,
+        "topology_read_pages": 146.54947368421045,
+        "coordinates_read_pages": 114.73684210526307,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1866693.592367672,
+            "end": 1866703.866512361,
+            "recall": 0.944,
+            "device_reads": 5075644
+          },
+          {
+            "L": 128,
+            "begin": 1866703.868862253,
+            "end": 1866714.218384036,
+            "recall": 0.9554,
+            "device_reads": 5082322
+          }
+        ],
+        "source": "static-G3-final-insert-r1.jsonl"
+      },
+      "0.9": {
+        "mean_us": 35413.91764705881,
+        "p99_us": 46625.43921568626,
+        "qps": 225.5428235294118,
+        "pq_read_pages": 1826.1819607843136,
+        "topology_read_pages": 211.9125882352941,
+        "coordinates_read_pages": 180.39215686274505,
+        "bounds": [
+          {
+            "L": 160,
+            "begin": 1866649.85288094,
+            "end": 1866660.051538116,
+            "recall": 0.9448,
+            "device_reads": 5050245
+          },
+          {
+            "L": 200,
+            "begin": 1866660.052850279,
+            "end": 1866672.147166843,
+            "recall": 0.955,
+            "device_reads": 5877708
+          }
+        ],
+        "source": "static-G3-final-insert-r1.jsonl"
+      }
+    },
+    {
+      "0.1": {
+        "mean_us": 27647.9238095238,
+        "p99_us": 39270.138095238086,
+        "qps": 284.7260952380953,
+        "pq_read_pages": 1399.3144761904757,
+        "topology_read_pages": 172.829619047619,
+        "coordinates_read_pages": 131.045619047619,
+        "bounds": [
+          {
+            "L": 128,
+            "begin": 1867219.250408487,
+            "end": 1867229.643530037,
+            "recall": 0.9488,
+            "device_reads": 4966474
+          },
+          {
+            "L": 160,
+            "begin": 1867229.644835677,
+            "end": 1867239.748712896,
+            "recall": 0.9614,
+            "device_reads": 4763425
+          }
+        ],
+        "source": "static-G3-final-insert-r2.jsonl"
+      },
+      "0.3": {
+        "mean_us": 22285.809999999987,
+        "p99_us": 32178.40999999997,
+        "qps": 354.2482000000002,
+        "pq_read_pages": 1185.5149999999994,
+        "topology_read_pages": 134.29419999999993,
+        "coordinates_read_pages": 97.79999999999993,
+        "bounds": [
+          {
+            "L": 96,
+            "begin": 1867198.062795224,
+            "end": 1867209.219050283,
+            "recall": 0.9482,
+            "device_reads": 5514664
+          },
+          {
+            "L": 100,
+            "begin": 1867209.220400139,
+            "end": 1867219.249091207,
+            "recall": 0.9522,
+            "device_reads": 4946501
+          }
+        ],
+        "source": "static-G3-final-insert-r2.jsonl"
+      },
+      "0.5": {
+        "mean_us": 24275.030303030268,
+        "p99_us": 33017.439393939356,
+        "qps": 328.5269090909096,
+        "pq_read_pages": 1288.5336363636347,
+        "topology_read_pages": 144.8483030303028,
+        "coordinates_read_pages": 111.87878787878762,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1867165.628760245,
+            "end": 1867177.03060594,
+            "recall": 0.9472,
+            "device_reads": 5697792
+          },
+          {
+            "L": 128,
+            "begin": 1867177.032594809,
+            "end": 1867187.090540957,
+            "recall": 0.9538,
+            "device_reads": 4952070
+          }
+        ],
+        "source": "static-G3-final-insert-r2.jsonl"
+      },
+      "0.7": {
+        "mean_us": 24958.13684210525,
+        "p99_us": 36748.11052631577,
+        "qps": 314.6272631578949,
+        "pq_read_pages": 1343.3029473684205,
+        "topology_read_pages": 146.54947368421045,
+        "coordinates_read_pages": 114.73684210526307,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1867123.175770762,
+            "end": 1867133.427905929,
+            "recall": 0.944,
+            "device_reads": 5075644
+          },
+          {
+            "L": 128,
+            "begin": 1867133.429672542,
+            "end": 1867143.755299618,
+            "recall": 0.9554,
+            "device_reads": 5084848
+          }
+        ],
+        "source": "static-G3-final-insert-r2.jsonl"
+      },
+      "0.9": {
+        "mean_us": 35301.61960784313,
+        "p99_us": 45181.51176470588,
+        "qps": 226.1834509803922,
+        "pq_read_pages": 1826.1819607843136,
+        "topology_read_pages": 211.9125882352941,
+        "coordinates_read_pages": 180.39215686274505,
+        "bounds": [
+          {
+            "L": 160,
+            "begin": 1867078.427813893,
+            "end": 1867088.607729012,
+            "recall": 0.9448,
+            "device_reads": 5050245
+          },
+          {
+            "L": 200,
+            "begin": 1867088.609326496,
+            "end": 1867100.655725712,
+            "recall": 0.955,
+            "device_reads": 5875200
+          }
+        ],
+        "source": "static-G3-final-insert-r2.jsonl"
+      }
+    },
+    {
+      "0.1": {
+        "mean_us": 27718.142857142848,
+        "p99_us": 40056.899999999994,
+        "qps": 284.11257142857147,
+        "pq_read_pages": 1399.3144761904757,
+        "topology_read_pages": 172.829619047619,
+        "coordinates_read_pages": 131.045619047619,
+        "bounds": [
+          {
+            "L": 128,
+            "begin": 1868253.728071069,
+            "end": 1868264.146536827,
+            "recall": 0.9488,
+            "device_reads": 4966474
+          },
+          {
+            "L": 160,
+            "begin": 1868264.147813175,
+            "end": 1868274.242410011,
+            "recall": 0.9614,
+            "device_reads": 4763425
+          }
+        ],
+        "source": "static-G3-final-insert-r3.jsonl"
+      },
+      "0.3": {
+        "mean_us": 22310.314999999988,
+        "p99_us": 32203.114999999972,
+        "qps": 353.86060000000026,
+        "pq_read_pages": 1185.5149999999994,
+        "topology_read_pages": 134.29419999999993,
+        "coordinates_read_pages": 97.79999999999993,
+        "bounds": [
+          {
+            "L": 96,
+            "begin": 1868232.516841159,
+            "end": 1868243.68227034,
+            "recall": 0.9482,
+            "device_reads": 5514664
+          },
+          {
+            "L": 100,
+            "begin": 1868243.683616279,
+            "end": 1868253.726753855,
+            "recall": 0.9522,
+            "device_reads": 4946501
+          }
+        ],
+        "source": "static-G3-final-insert-r3.jsonl"
+      },
+      "0.5": {
+        "mean_us": 24306.27878787875,
+        "p99_us": 33340.72121212117,
+        "qps": 328.2733333333338,
+        "pq_read_pages": 1288.5336363636347,
+        "topology_read_pages": 144.8483030303028,
+        "coordinates_read_pages": 111.87878787878762,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1868200.06791329,
+            "end": 1868211.474829142,
+            "recall": 0.9472,
+            "device_reads": 5697792
+          },
+          {
+            "L": 128,
+            "begin": 1868211.4761936,
+            "end": 1868221.547160301,
+            "recall": 0.9538,
+            "device_reads": 4952070
+          }
+        ],
+        "source": "static-G3-final-insert-r3.jsonl"
+      },
+      "0.7": {
+        "mean_us": 25011.394736842092,
+        "p99_us": 36667.54736842103,
+        "qps": 313.89768421052645,
+        "pq_read_pages": 1343.3029473684205,
+        "topology_read_pages": 146.54947368421045,
+        "coordinates_read_pages": 114.73684210526307,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1868157.517489123,
+            "end": 1868167.798167413,
+            "recall": 0.944,
+            "device_reads": 5075816
+          },
+          {
+            "L": 128,
+            "begin": 1868167.800143407,
+            "end": 1868178.144756165,
+            "recall": 0.9554,
+            "device_reads": 5082150
+          }
+        ],
+        "source": "static-G3-final-insert-r3.jsonl"
+      },
+      "0.9": {
+        "mean_us": 35343.08039215686,
+        "p99_us": 45398.64117647058,
+        "qps": 225.96837254901965,
+        "pq_read_pages": 1826.1819607843136,
+        "topology_read_pages": 211.9125882352941,
+        "coordinates_read_pages": 180.39215686274505,
+        "bounds": [
+          {
+            "L": 160,
+            "begin": 1868113.830729589,
+            "end": 1868124.013979636,
+            "recall": 0.9448,
+            "device_reads": 5050245
+          },
+          {
+            "L": 200,
+            "begin": 1868124.015560712,
+            "end": 1868136.081926248,
+            "recall": 0.955,
+            "device_reads": 5875372
+          }
+        ],
+        "source": "static-G3-final-insert-r3.jsonl"
+      }
+    }
+  ],
+  "full-B": [
+    {
+      "0.1": {
+        "mean_us": 26520.148148148117,
+        "p99_us": 39250.48518518515,
+        "qps": 294.7100740740744,
+        "pq_read_pages": 1245.2762962962952,
+        "topology_read_pages": 174.79577777777754,
+        "coordinates_read_pages": 130.36837037037014,
+        "bounds": [
+          {
+            "L": 128,
+            "begin": 1866989.529360472,
+            "end": 1866999.606891026,
+            "recall": 0.9492,
+            "device_reads": 4543230
+          },
+          {
+            "L": 160,
+            "begin": 1866999.608932868,
+            "end": 1867011.262304197,
+            "recall": 0.96,
+            "device_reads": 5219454
+          }
+        ],
+        "source": "static-full-B-r1.jsonl"
+      },
+      "0.3": {
+        "mean_us": 21172.810909090902,
+        "p99_us": 34405.49454545453,
+        "qps": 369.05003636363654,
+        "pq_read_pages": 1086.1107999999997,
+        "topology_read_pages": 131.9639636363636,
+        "coordinates_read_pages": 93.6727272727272,
+        "bounds": [
+          {
+            "L": 80,
+            "begin": 1866967.435345673,
+            "end": 1866978.494644498,
+            "recall": 0.9406,
+            "device_reads": 5321988
+          },
+          {
+            "L": 96,
+            "begin": 1866978.49631041,
+            "end": 1866989.527500408,
+            "recall": 0.9516,
+            "device_reads": 5241740
+          }
+        ],
+        "source": "static-full-B-r1.jsonl"
+      },
+      "0.5": {
+        "mean_us": 24764.03859649122,
+        "p99_us": 33970.8596491228,
+        "qps": 321.4408771929825,
+        "pq_read_pages": 1266.9064210526315,
+        "topology_read_pages": 152.2873333333333,
+        "coordinates_read_pages": 118.17543859649119,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1866944.642079527,
+            "end": 1866955.859946617,
+            "recall": 0.9426,
+            "device_reads": 5483086
+          },
+          {
+            "L": 128,
+            "begin": 1866955.86139688,
+            "end": 1866967.433567689,
+            "recall": 0.954,
+            "device_reads": 5575668
+          }
+        ],
+        "source": "static-full-B-r1.jsonl"
+      },
+      "0.7": {
+        "mean_us": 24730.699999999997,
+        "p99_us": 33883.2431372549,
+        "qps": 318.9142941176471,
+        "pq_read_pages": 1278.1440784313722,
+        "topology_read_pages": 149.75247058823527,
+        "coordinates_read_pages": 117.01960784313724,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1866901.289064402,
+            "end": 1866912.681303696,
+            "recall": 0.9438,
+            "device_reads": 5528420
+          },
+          {
+            "L": 128,
+            "begin": 1866912.683675862,
+            "end": 1866922.746095937,
+            "recall": 0.954,
+            "device_reads": 4837762
+          }
+        ],
+        "source": "static-full-B-r1.jsonl"
+      },
+      "0.9": {
+        "mean_us": 35449.346478873216,
+        "p99_us": 49064.281690140815,
+        "qps": 222.83246478873252,
+        "pq_read_pages": 1719.747887323943,
+        "topology_read_pages": 223.58926760563367,
+        "coordinates_read_pages": 189.85915492957733,
+        "bounds": [
+          {
+            "L": 160,
+            "begin": 1866855.615273841,
+            "end": 1866867.446539218,
+            "recall": 0.9394,
+            "device_reads": 5608534
+          },
+          {
+            "L": 200,
+            "begin": 1866867.447847558,
+            "end": 1866879.218378763,
+            "recall": 0.9536,
+            "device_reads": 5467505
+          }
+        ],
+        "source": "static-full-B-r1.jsonl"
+      }
+    },
+    {
+      "0.1": {
+        "mean_us": 26478.16296296293,
+        "p99_us": 39094.7296296296,
+        "qps": 295.4318518518522,
+        "pq_read_pages": 1245.2762962962952,
+        "topology_read_pages": 174.79577777777754,
+        "coordinates_read_pages": 130.36837037037014,
+        "bounds": [
+          {
+            "L": 128,
+            "begin": 1867417.30952315,
+            "end": 1867427.362133393,
+            "recall": 0.9492,
+            "device_reads": 4543230
+          },
+          {
+            "L": 160,
+            "begin": 1867427.363433266,
+            "end": 1867438.993371211,
+            "recall": 0.96,
+            "device_reads": 5219626
+          }
+        ],
+        "source": "static-full-B-r2.jsonl"
+      },
+      "0.3": {
+        "mean_us": 21157.127272727263,
+        "p99_us": 34277.201818181806,
+        "qps": 369.3108181818184,
+        "pq_read_pages": 1086.1107999999997,
+        "topology_read_pages": 131.9639636363636,
+        "coordinates_read_pages": 93.6727272727272,
+        "bounds": [
+          {
+            "L": 80,
+            "begin": 1867395.230370617,
+            "end": 1867406.283272112,
+            "recall": 0.9406,
+            "device_reads": 5321988
+          },
+          {
+            "L": 96,
+            "begin": 1867406.284800321,
+            "end": 1867417.307950311,
+            "recall": 0.9516,
+            "device_reads": 5241740
+          }
+        ],
+        "source": "static-full-B-r2.jsonl"
+      },
+      "0.5": {
+        "mean_us": 24742.94736842105,
+        "p99_us": 34035.61754385964,
+        "qps": 321.61424561403516,
+        "pq_read_pages": 1266.9064210526315,
+        "topology_read_pages": 152.2873333333333,
+        "coordinates_read_pages": 118.17543859649119,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1867372.4479508,
+            "end": 1867383.662273009,
+            "recall": 0.9426,
+            "device_reads": 5483084
+          },
+          {
+            "L": 128,
+            "begin": 1867383.663813428,
+            "end": 1867395.228110133,
+            "recall": 0.954,
+            "device_reads": 5578201
+          }
+        ],
+        "source": "static-full-B-r2.jsonl"
+      },
+      "0.7": {
+        "mean_us": 24646.65490196078,
+        "p99_us": 33608.75490196078,
+        "qps": 319.97815686274515,
+        "pq_read_pages": 1278.1440784313722,
+        "topology_read_pages": 149.75247058823527,
+        "coordinates_read_pages": 117.01960784313724,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1867329.229180717,
+            "end": 1867340.543337396,
+            "recall": 0.9438,
+            "device_reads": 5525912
+          },
+          {
+            "L": 128,
+            "begin": 1867340.545167618,
+            "end": 1867350.601287268,
+            "recall": 0.954,
+            "device_reads": 4837762
+          }
+        ],
+        "source": "static-full-B-r2.jsonl"
+      },
+      "0.9": {
+        "mean_us": 35386.4070422535,
+        "p99_us": 48642.09154929574,
+        "qps": 223.5315492957748,
+        "pq_read_pages": 1719.747887323943,
+        "topology_read_pages": 223.58926760563367,
+        "coordinates_read_pages": 189.85915492957733,
+        "bounds": [
+          {
+            "L": 160,
+            "begin": 1867283.695853441,
+            "end": 1867295.457017937,
+            "recall": 0.9394,
+            "device_reads": 5608534
+          },
+          {
+            "L": 200,
+            "begin": 1867295.458305513,
+            "end": 1867307.205417507,
+            "recall": 0.9536,
+            "device_reads": 5467505
+          }
+        ],
+        "source": "static-full-B-r2.jsonl"
+      }
+    },
+    {
+      "0.1": {
+        "mean_us": 26512.35555555552,
+        "p99_us": 39029.57777777774,
+        "qps": 295.2488148148151,
+        "pq_read_pages": 1245.2762962962952,
+        "topology_read_pages": 174.79577777777754,
+        "coordinates_read_pages": 130.36837037037014,
+        "bounds": [
+          {
+            "L": 128,
+            "begin": 1867827.768519551,
+            "end": 1867837.827320093,
+            "recall": 0.9492,
+            "device_reads": 4543402
+          },
+          {
+            "L": 160,
+            "begin": 1867837.828709797,
+            "end": 1867849.466381836,
+            "recall": 0.96,
+            "device_reads": 5219454
+          }
+        ],
+        "source": "static-full-B-r3.jsonl"
+      },
+      "0.3": {
+        "mean_us": 21166.58363636363,
+        "p99_us": 34206.636363636346,
+        "qps": 368.880981818182,
+        "pq_read_pages": 1086.1107999999997,
+        "topology_read_pages": 131.9639636363636,
+        "coordinates_read_pages": 93.6727272727272,
+        "bounds": [
+          {
+            "L": 80,
+            "begin": 1867805.66793994,
+            "end": 1867816.728502671,
+            "recall": 0.9406,
+            "device_reads": 5321988
+          },
+          {
+            "L": 96,
+            "begin": 1867816.729972982,
+            "end": 1867827.766963238,
+            "recall": 0.9516,
+            "device_reads": 5241568
+          }
+        ],
+        "source": "static-full-B-r3.jsonl"
+      },
+      "0.5": {
+        "mean_us": 24758.577192982448,
+        "p99_us": 34045.20350877193,
+        "qps": 321.5416842105264,
+        "pq_read_pages": 1266.9064210526315,
+        "topology_read_pages": 152.2873333333333,
+        "coordinates_read_pages": 118.17543859649119,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1867782.880520306,
+            "end": 1867794.09971584,
+            "recall": 0.9426,
+            "device_reads": 5482912
+          },
+          {
+            "L": 128,
+            "begin": 1867794.101160806,
+            "end": 1867805.666534023,
+            "recall": 0.954,
+            "device_reads": 5575840
+          }
+        ],
+        "source": "static-full-B-r3.jsonl"
+      },
+      "0.7": {
+        "mean_us": 24692.741176470583,
+        "p99_us": 33852.047058823526,
+        "qps": 319.7073921568628,
+        "pq_read_pages": 1278.1440784313722,
+        "topology_read_pages": 149.75247058823527,
+        "coordinates_read_pages": 117.01960784313724,
+        "bounds": [
+          {
+            "L": 100,
+            "begin": 1867739.593435205,
+            "end": 1867750.935786536,
+            "recall": 0.9438,
+            "device_reads": 5528610
+          },
+          {
+            "L": 128,
+            "begin": 1867750.938025023,
+            "end": 1867760.990071979,
+            "recall": 0.954,
+            "device_reads": 4837590
+          }
+        ],
+        "source": "static-full-B-r3.jsonl"
+      },
+      "0.9": {
+        "mean_us": 35502.412676056316,
+        "p99_us": 49280.2436619718,
+        "qps": 222.9496478873241,
+        "pq_read_pages": 1719.747887323943,
+        "topology_read_pages": 223.58926760563367,
+        "coordinates_read_pages": 189.85915492957733,
+        "bounds": [
+          {
+            "L": 160,
+            "begin": 1867693.958286111,
+            "end": 1867705.733094597,
+            "recall": 0.9394,
+            "device_reads": 5608362
+          },
+          {
+            "L": 200,
+            "begin": 1867705.734402031,
+            "end": 1867717.519112072,
+            "recall": 0.9536,
+            "device_reads": 5467677
+          }
+        ],
+        "source": "static-full-B-r3.jsonl"
+      }
+    }
+  ]
+}

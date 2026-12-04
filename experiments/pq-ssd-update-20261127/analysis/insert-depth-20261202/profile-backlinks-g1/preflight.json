@@ -1,0 +1,10 @@
+{
+  "G1": {
+    "query_fingerprints": 58,
+    "final_image_equal": true
+  },
+  "G3-final": {
+    "query_fingerprints": 60,
+    "final_image_equal": true
+  }
+}

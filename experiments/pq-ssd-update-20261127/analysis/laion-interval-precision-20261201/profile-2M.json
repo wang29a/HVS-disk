@@ -1,0 +1,746 @@
+{
+  "update": {
+    "phase": "delete",
+    "batch": 1,
+    "points": 2000,
+    "seconds": 10.6464,
+    "points_per_s": 187.856,
+    "update_cpu_us": 34534273,
+    "uniform_update_simd": true,
+    "peak_rss_kib_process": 883912,
+    "merge_threads": 8,
+    "mark_ns": 278456,
+    "repair_simd_exact": true,
+    "update_start_ns": 1871150212257855,
+    "update_end_ns": 1871160858688427,
+    "shared_cache_bytes": 0,
+    "shared_cache_hits": 0,
+    "shared_cache_misses": 0,
+    "preload_seconds": 0,
+    "preload_pages": 0,
+    "pq_page_bytes": 4096,
+    "topology_read_pages": 99503,
+    "topology_overlay_reads": 0,
+    "topology_private_hits": 2000,
+    "topology_duplicate_prefetch": 0,
+    "topology_write_pages": 41629,
+    "topology_write_bytes": 341024768,
+    "backlink_topology_read_pages": 0,
+    "backlink_topology_overlay_reads": 0,
+    "coordinates_read_pages": 2845122,
+    "coordinates_overlay_reads": 0,
+    "coordinates_private_hits": 2843180,
+    "coordinates_duplicate_prefetch": 56,
+    "coordinates_write_pages": 0,
+    "coordinates_write_bytes": 0,
+    "backlink_coordinates_read_pages": 0,
+    "backlink_coordinates_overlay_reads": 0,
+    "pq_read_pages": 0,
+    "pq_overlay_reads": 0,
+    "pq_private_hits": 0,
+    "pq_duplicate_prefetch": 0,
+    "pq_write_pages": 0,
+    "pq_write_bytes": 0,
+    "backlink_pq_read_pages": 0,
+    "backlink_pq_overlay_reads": 0,
+    "backlink_prune_calls": 0,
+    "coordinate_requests": 2845122,
+    "repair_nodes": 55907,
+    "repair_unique_vectors": 0,
+    "repair_candidate_uses": 0,
+    "repair_blocks": 0,
+    "repair_block_peak_bytes": 0,
+    "repair_block_read_ns": 0,
+    "repair_pq_load_ns": 0,
+    "repair_block_plan_ns": 0,
+    "repair_coordinate_pages": 2843123,
+    "repair_source_pairs": 2787272,
+    "repair_candidate_pairs": 32129298,
+    "repair_shortlist_pairs": 0,
+    "repair_pq_pages": 0,
+    "repair_pq_codes": 0,
+    "repair_multi_affected": 876,
+    "repair_deleted_edges": 56790,
+    "entry_score_vectors": 0,
+    "entry_score_pages": 0,
+    "entry_score_reused": 55907,
+    "repair_write_rounds": 1770,
+    "repair_write_max": 48,
+    "repair_scan_ns": 0,
+    "write_batches": 1770,
+    "update_cache_hits": 0,
+    "update_cache_misses": 0,
+    "backlink_refresh_ns": 0,
+    "backlink_refresh_rows": 0,
+    "backlink_refresh_prefilter_rows": 0,
+    "backlink_refresh_coordinates": 0,
+    "distance_pairs": 34916570,
+    "pq_cache_bytes": 0,
+    "incoming_bytes": 371965664,
+    "repair_rows": [
+      40897,
+      8139,
+      6871
+    ],
+    "interval_ns": 9598572833,
+    "prefilter_rows": 0,
+    "prefilter_pairs": 0,
+    "prefilter_removed": 0,
+    "prefilter_protected": 0,
+    "pq_hole_inserts": 0,
+    "pq_append_inserts": 0,
+    "overlay_peak_bytes": 0,
+    "overlay_peak_pq_bytes": 0,
+    "phase_ns": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "reprune_ns": 0,
+    "insert_flush_ns": 0,
+    "consolidate_plan_ns": 212039940,
+    "consolidate_prune_ns": 61631849186,
+    "consolidate_write_ns": 973469971,
+    "consolidate_repair_wall_ns": 9430728493,
+    "consolidate_entry_ns": 7695538,
+    "repair_ns": [
+      53695987390,
+      12586166347,
+      8940727034
+    ],
+    "pq_table_ns": 0,
+    "pq_lookup_ns": 0,
+    "pareto_ns": 0,
+    "pq_resident_copy_ns": 0,
+    "append_lock_ns": 0,
+    "entry_lock_ns": 0,
+    "overlay_lock_ns": 0,
+    "reverse_lock_ns": 1136959,
+    "prefilter_ns": 0,
+    "entry_mean_ns": 1029,
+    "entry_score_ns": 614252,
+    "entry_frontier_ns": 3494915,
+    "entry_mean_pages": 0,
+    "entry_mean_io_ns": 0,
+    "repair_cpu_ns": 33366789592,
+    "center_delta_ns": 173028945,
+    "center_delta_pages": 1999,
+    "insert_center_ns": 0,
+    "repair_interval_samples": 0,
+    "repair_interval_sample_ns": 0,
+    "repair_monotonic_begin_ns": 1871150423283971,
+    "repair_monotonic_end_ns": 1871159854012464,
+    "repair_device_reads": 2898882,
+    "repair_device_read_sectors": 46384704,
+    "repair_device_io_ms": 9434,
+    "repair_incoming_plan_ns": 17167889,
+    "repair_incoming_rows_ns": 30179603,
+    "repair_lock_ns": 414737920,
+    "repair_read_io_ns": [
+      13223911005,
+      47008224944,
+      0
+    ],
+    "repair_prefilter_ns": [
+      0,
+      0,
+      0
+    ],
+    "repair_tier_nodes": [
+      40897,
+      8139,
+      6871
+    ],
+    "repair_tiers": [
+      {
+        "distance_pairs": [
+          1986730,
+          22381931,
+          0
+        ],
+        "range_counts": [
+          1919481,
+          44763862
+        ],
+        "steps": [
+          {
+            "cpu_ns": 555328557,
+            "wall_ns": 9826056975,
+            "lock_ns": 4219600,
+            "read_ns": [
+              9685396304,
+              0,
+              0
+            ],
+            "rounds": [
+              40897,
+              0,
+              0
+            ],
+            "requests": [
+              40897,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 18850088,
+            "wall_ns": 15408171,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 14716008,
+            "wall_ns": 14672697,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 23094811070,
+            "wall_ns": 43800257425,
+            "lock_ns": 293036784,
+            "read_ns": [
+              0,
+              33527456614,
+              0
+            ],
+            "rounds": [
+              0,
+              58301,
+              0
+            ],
+            "requests": [
+              0,
+              2027592,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "distance_pairs": [
+          471313,
+          6334319,
+          0
+        ],
+        "range_counts": [
+          508038,
+          12668638
+        ],
+        "steps": [
+          {
+            "cpu_ns": 106799361,
+            "wall_ns": 1956903888,
+            "lock_ns": 842216,
+            "read_ns": [
+              1932440457,
+              0,
+              0
+            ],
+            "rounds": [
+              8139,
+              0,
+              0
+            ],
+            "requests": [
+              8139,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 68300964,
+            "wall_ns": 68021258,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 3179800,
+            "wall_ns": 2957274,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 5458171616,
+            "wall_ns": 10549984567,
+            "lock_ns": 68053734,
+            "read_ns": [
+              0,
+              7881054312,
+              0
+            ],
+            "rounds": [
+              0,
+              14923,
+              0
+            ],
+            "requests": [
+              0,
+              479436,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "distance_pairs": [
+          329229,
+          3413048,
+          0
+        ],
+        "range_counts": [
+          356769,
+          6826096
+        ],
+        "steps": [
+          {
+            "cpu_ns": 88941537,
+            "wall_ns": 1625342280,
+            "lock_ns": 718004,
+            "read_ns": [
+              1606074244,
+              0,
+              0
+            ],
+            "rounds": [
+              6871,
+              0,
+              0
+            ],
+            "requests": [
+              6871,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 47801527,
+            "wall_ns": 47487070,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 2665833,
+            "wall_ns": 2498175,
+            "lock_ns": 0,
+            "read_ns": [
+              0,
+              0,
+              0
+            ],
+            "rounds": [
+              0,
+              0,
+              0
+            ],
+            "requests": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "cpu_ns": 3631151939,
+            "wall_ns": 7258780644,
+            "lock_ns": 47867582,
+            "read_ns": [
+              0,
+              5599714018,
+              0
+            ],
+            "rounds": [
+              0,
+              10655,
+              0
+            ],
+            "requests": [
+              0,
+              336095,
+              0
+            ]
+          }
+        ]
+      }
+    ],
+    "repair_serial": [
+      {
+        "cpu_ns": 77958388,
+        "wall_ns": 211705577,
+        "lock_ns": 787189,
+        "read_ns": [
+          40279185,
+          167529386,
+          0
+        ],
+        "rounds": [
+          41,
+          1999,
+          0
+        ],
+        "requests": [
+          1967,
+          1999,
+          0
+        ]
+      },
+      {
+        "cpu_ns": 776875140,
+        "wall_ns": 973469985,
+        "lock_ns": 3185362,
+        "read_ns": [
+          225539018,
+          0,
+          0
+        ],
+        "rounds": [
+          868,
+          0,
+          0
+        ],
+        "requests": [
+          41629,
+          0,
+          0
+        ]
+      },
+      {
+        "cpu_ns": 8784444,
+        "wall_ns": 8805363,
+        "lock_ns": 0,
+        "read_ns": [
+          0,
+          0,
+          0
+        ],
+        "rounds": [
+          0,
+          0,
+          0
+        ],
+        "requests": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "device_reads": 2923114,
+    "device_read_bytes": 24122482688,
+    "device_writes": 20815,
+    "device_write_bytes": 341458944,
+    "device_weighted_io_ms": 834039
+  },
+  "audit": {
+    "phase": "audit",
+    "batch": 1,
+    "new_zero_indegree": 3,
+    "unreachable_live": 2279,
+    "zero_indegree_regressions": 3,
+    "entry_ids": [
+      1760369,
+      382986,
+      518378,
+      1051785,
+      1907671,
+      994221,
+      82316,
+      327290,
+      120515,
+      1360639,
+      299421,
+      1903097,
+      415493,
+      1759515,
+      1865513,
+      609514,
+      169254,
+      873713
+    ]
+  },
+  "cycles": {
+    "update": {
+      "samples": 3270,
+      "categories": {
+        "\u5206\u914d\u4e0e\u91ca\u653e": 3394571046,
+        "\u5176\u4f59\u7528\u6237\u6001": 3057168954,
+        "\u9501\u4e0e\u7ebf\u7a0b\u8c03\u5ea6": 2458030361,
+        "\u9875\u7ba1\u7406\u4e0e\u56fe\u8bbf\u95ee": 2212686879,
+        "\u8ddd\u79bb\u8ba1\u7b97": 21836285857,
+        "Pareto \u4e0e\u526a\u679d\u5176\u4ed6": 5833271302,
+        "\u590d\u5236\u4e0e\u6e05\u96f6": 4928680210,
+        "\u533a\u95f4\u8ba1\u7b97": 2513053079,
+        "\u7b26\u53f7\u672a\u77e5": 564254461
+      },
+      "top_symbols": [
+        [
+          "hvs_update::DualUpdate::exact_pair",
+          21836285857
+        ],
+        [
+          "__memcpy_ssse3_back",
+          4693033231
+        ],
+        [
+          "hvs_update::prune_impl",
+          3061276543
+        ],
+        [
+          "hvs_update::DualUpdate::coordinates",
+          1949398178
+        ],
+        [
+          "hvs_update::(anonymous namespace)::solve_interval",
+          1386849275
+        ],
+        [
+          "malloc",
+          1283380891
+        ],
+        [
+          "__GI___pthread_rwlock_rdlock",
+          1134788308
+        ],
+        [
+          "free",
+          1008754782
+        ],
+        [
+          "gomp_barrier_wait_end",
+          942358828
+        ],
+        [
+          "hvs_update::PageStore::read_many",
+          831438074
+        ],
+        [
+          "std::__insertion_sort<__gnu_cxx::__normal_iterator<std::pair<float, float>*, std::vector<std::pair<float, float>, std::allocator<std::pair<float, float> > > >, __gnu_cxx::__ops::_Iter_less_iter>",
+          570156294
+        ],
+        [
+          "[unknown]",
+          526030483
+        ],
+        [
+          "unknown",
+          503700464
+        ],
+        [
+          "hvs_update::DualUpdate::Context::~Context",
+          482300593
+        ],
+        [
+          "std::_Function_handler<std::pair<float, float> (unsigned int, unsigned int), hvs_update::DualUpdate::select(unsigned int, std::vector<unsigned int, std::allocator<unsigned int> >&, bool, hvs_update::DualUpdate::Context&, std::vector<hvs_update::Edge, std::allocator<hvs_update::Edge> > const&, std::ostream*, bool, bool, std::function<std::pair<float, float> (unsigned int, unsigned int)> const*, hvs_update::PruneCounts*, std::optional<unsigned int>)::{lambda(unsigned int, unsigned int)#1}>::_M_invoke",
+          445122625
+        ],
+        [
+          "hvs_update::DualUpdate::select",
+          402983079
+        ],
+        [
+          "std::_Hashtable<unsigned int, unsigned int, std::allocator<unsigned int>, std::__detail::_Identity, std::equal_to<unsigned int>, std::hash<unsigned int>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, true, true> >::_M_insert<unsigned int const&, std::__detail::_AllocNode<std::allocator<std::__detail::_Hash_node<unsigned int, false> > > >",
+          399027084
+        ],
+        [
+          "__tls_get_addr",
+          345633979
+        ],
+        [
+          "std::vector<std::pair<float, float>, std::allocator<std::pair<float, float> > >::_M_realloc_insert<std::pair<float, float> >",
+          298905713
+        ],
+        [
+          "_ZSt9__find_ifIN9__gnu_cxx17__normal_iteratorIPKN10hvs_update4EdgeESt6vectorIS3_SaIS3_EEEENS0_5__ops10_Iter_predIZZNS2_10DualUpdate17replace_neighborsEPhjRKS8_RS6_INSC_10DegreeUndoESaISG_EEENKUlRKT_jE_clIS8_EEDaSM_jEUlRS4_E_EEESK_SK_SK_T0_St26random_access_iterator_tag.constprop.0",
+          264031482
+        ],
+        [
+          "hvs_update::(anonymous namespace)::mergeIntervals",
+          258395349
+        ],
+        [
+          "std::__introsort_loop<__gnu_cxx::__normal_iterator<unsigned int*, std::vector<unsigned int, std::allocator<unsigned int> > >, long, __gnu_cxx::__ops::_Iter_less_iter>",
+          231199355
+        ]
+      ]
+    },
+    "repair": {
+      "samples": 3097,
+      "categories": {
+        "\u8ddd\u79bb\u8ba1\u7b97": 21836285857,
+        "Pareto \u4e0e\u526a\u679d\u5176\u4ed6": 5833271302,
+        "\u590d\u5236\u4e0e\u6e05\u96f6": 4736904635,
+        "\u9875\u7ba1\u7406\u4e0e\u56fe\u8bbf\u95ee": 2063664226,
+        "\u9501\u4e0e\u7ebf\u7a0b\u8c03\u5ea6": 1489307931,
+        "\u533a\u95f4\u8ba1\u7b97": 2513053079,
+        "\u5176\u4f59\u7528\u6237\u6001": 1728098182,
+        "\u5206\u914d\u4e0e\u91ca\u653e": 2861959003,
+        "\u7b26\u53f7\u672a\u77e5": 564254461
+      },
+      "top_symbols": [
+        [
+          "hvs_update::DualUpdate::exact_pair",
+          21836285857
+        ],
+        [
+          "__memcpy_ssse3_back",
+          4554567587
+        ],
+        [
+          "hvs_update::prune_impl",
+          3061276543
+        ],
+        [
+          "hvs_update::DualUpdate::coordinates",
+          1949398178
+        ],
+        [
+          "hvs_update::(anonymous namespace)::solve_interval",
+          1386849275
+        ],
+        [
+          "malloc",
+          1186090122
+        ],
+        [
+          "__GI___pthread_rwlock_rdlock",
+          1134788308
+        ],
+        [
+          "free",
+          953973169
+        ],
+        [
+          "hvs_update::PageStore::read_many",
+          831438074
+        ],
+        [
+          "std::__insertion_sort<__gnu_cxx::__normal_iterator<std::pair<float, float>*, std::vector<std::pair<float, float>, std::allocator<std::pair<float, float> > > >, __gnu_cxx::__ops::_Iter_less_iter>",
+          570156294
+        ],
+        [
+          "unknown",
+          503700464
+        ],
+        [
+          "hvs_update::DualUpdate::Context::~Context",
+          482300593
+        ],
+        [
+          "std::_Function_handler<std::pair<float, float> (unsigned int, unsigned int), hvs_update::DualUpdate::select(unsigned int, std::vector<unsigned int, std::allocator<unsigned int> >&, bool, hvs_update::DualUpdate::Context&, std::vector<hvs_update::Edge, std::allocator<hvs_update::Edge> > const&, std::ostream*, bool, bool, std::function<std::pair<float, float> (unsigned int, unsigned int)> const*, hvs_update::PruneCounts*, std::optional<unsigned int>)::{lambda(unsigned int, unsigned int)#1}>::_M_invoke",
+          445122625
+        ],
+        [
+          "hvs_update::DualUpdate::select",
+          402983079
+        ],
+        [
+          "__tls_get_addr",
+          322319101
+        ],
+        [
+          "std::vector<std::pair<float, float>, std::allocator<std::pair<float, float> > >::_M_realloc_insert<std::pair<float, float> >",
+          298905713
+        ],
+        [
+          "hvs_update::(anonymous namespace)::mergeIntervals",
+          258395349
+        ],
+        [
+          "std::__introsort_loop<__gnu_cxx::__normal_iterator<unsigned int*, std::vector<unsigned int, std::allocator<unsigned int> > >, long, __gnu_cxx::__ops::_Iter_less_iter>",
+          231199355
+        ],
+        [
+          "[unknown]",
+          198026568
+        ],
+        [
+          "__GI___pthread_rwlock_unlock",
+          189516371
+        ],
+        [
+          "(anonymous namespace)::execute_io",
+          179557817
+        ],
+        [
+          "hvs_update::merge_two",
+          153203606
+        ]
+      ]
+    }
+  },
+  "sibling_peak": 0.010997250687328168,
+  "trace": "profile-2M-a1"
+}

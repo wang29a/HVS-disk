@@ -1,0 +1,119 @@
+{
+  "points": 100000,
+  "detail": {
+    "outcomes": {
+      "append": {
+        "attempts": 0,
+        "coordinate_reads": 0
+      },
+      "full_prune": {
+        "attempts": 846000,
+        "coordinate_reads": 26212098
+      },
+      "partial_prune": {
+        "attempts": 1467408,
+        "coordinate_reads": 31779617
+      },
+      "other": {
+        "attempts": 0,
+        "coordinate_reads": 0
+      }
+    },
+    "distinct_coordinate_pages": 5046932,
+    "distinct_prune_targets": 1949372,
+    "stale_marks_on_append": 0,
+    "full_prune_retained_new_edge": 487660
+  },
+  "audit": {
+    "phase": "quality_audit",
+    "batch": 1,
+    "live": 10242155,
+    "allocated": 10242155,
+    "unreachable_live": 27461,
+    "zero_indegree_live": 27292,
+    "stale_edges": 0,
+    "edges": 289473211,
+    "interval_width_sum": 14217378520,
+    "full_degree_live": 1965234,
+    "degree_cap": 40,
+    "incoming_checked": false
+  },
+  "stages": {
+    "other": {
+      "reads": [
+        1,
+        23,
+        1
+      ],
+      "edit_requests": [
+        507648,
+        150001,
+        103126
+      ]
+    },
+    "search": {
+      "reads": [
+        2291289,
+        0,
+        170451725
+      ],
+      "edit_requests": [
+        0,
+        0,
+        0
+      ]
+    },
+    "prune": {
+      "reads": [
+        0,
+        9953188,
+        0
+      ],
+      "edit_requests": [
+        0,
+        0,
+        0
+      ]
+    },
+    "backlink": {
+      "reads": [
+        403647,
+        57991715,
+        0
+      ],
+      "edit_requests": [
+        2313387,
+        0,
+        0
+      ]
+    },
+    "refresh": {
+      "reads": [
+        0,
+        0,
+        0
+      ],
+      "edit_requests": [
+        0,
+        0,
+        0
+      ]
+    },
+    "repack": {
+      "reads": [
+        0,
+        0,
+        0
+      ],
+      "edit_requests": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "backlink_attempts_before_retry": 21,
+  "batch_optimistic_retries": 501,
+  "prune_coordinate_overlay_reads": 201363,
+  "peak_rss_kib": 52351208
+}

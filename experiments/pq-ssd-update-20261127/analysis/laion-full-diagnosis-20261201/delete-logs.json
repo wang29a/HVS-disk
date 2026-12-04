@@ -1,0 +1,164 @@
+{
+  "10.64M": {
+    "G1-delete": {
+      "source": "/mnt/pmem2/wz-pq-update-laion-full-20261201/G1-delete-results.json",
+      "sha256": "689e6fc13d547d6143e87bbbb03fabe400a299cc5e77f3630bcb3279299d8092",
+      "batches": 5,
+      "nodes": 12682522,
+      "pages": {
+        "coordinates": 861256523,
+        "pq": 0,
+        "topology": 4719934
+      },
+      "pages_per_node": {
+        "coordinates": 67.90893191433061,
+        "pq": 0.0,
+        "topology": 0.3721605213852576
+      },
+      "repair_coord_pages": 855424325,
+      "repair_wall_s": 2722.317799172,
+      "device_reads": 861960044
+    },
+    "G3-final-delete": {
+      "source": "/mnt/pmem2/wz-pq-update-laion-full-20261201/G3-final-delete-results.json",
+      "sha256": "d9283af866168b104d48be698d3bb92b0e222fcb7e2ecf0dcf76f53eafc2da19",
+      "batches": 5,
+      "nodes": 12669596,
+      "pages": {
+        "coordinates": 640746371,
+        "pq": 0,
+        "topology": 15261059
+      },
+      "pages_per_node": {
+        "coordinates": 50.57354401829387,
+        "pq": 0.0,
+        "topology": 1.2045418812091562
+      },
+      "repair_coord_pages": 640227122,
+      "repair_wall_s": 2350.03315063,
+      "device_reads": 653983939,
+      "tiers": {
+        "light": {
+          "nodes": 9122459,
+          "node_fraction": 0.7200276157187648,
+          "thread_s": 12877.777408509,
+          "cpu_s": 4624.706841541,
+          "requests": {
+            "topology": 9122459,
+            "coordinates": 439144551,
+            "pq": 0
+          },
+          "coord_pages_per_node": 48.138835263606005,
+          "source_pairs_per_node": 47.13896713594438
+        },
+        "medium": {
+          "nodes": 1907328,
+          "node_fraction": 0.15054371110175888,
+          "thread_s": 3395.03191166,
+          "cpu_s": 1305.4988811,
+          "requests": {
+            "topology": 1907328,
+            "coordinates": 117739568,
+            "pq": 0
+          },
+          "coord_pages_per_node": 61.73011039527548,
+          "source_pairs_per_node": 60.73030281105295
+        },
+        "heavy": {
+          "nodes": 1639809,
+          "node_fraction": 0.1294286731794763,
+          "thread_s": 2453.862529991,
+          "cpu_s": 876.126898793,
+          "requests": {
+            "topology": 1639809,
+            "coordinates": 83343003,
+            "pq": 0
+          },
+          "coord_pages_per_node": 50.82482350078576,
+          "source_pairs_per_node": 49.82497290843019
+        }
+      }
+    }
+  },
+  "2M": {
+    "G1-delete": {
+      "source": "/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/laion2m-paper-20261130-r2/G1-delete-results.json",
+      "sha256": "238a13ae403883258c9c37fed7537811fc77029d39bfd79f75c743d02788b4ee",
+      "batches": 10,
+      "nodes": 4881353,
+      "pages": {
+        "coordinates": 333871245,
+        "pq": 0,
+        "topology": 1777247
+      },
+      "pages_per_node": {
+        "coordinates": 68.39727530461329,
+        "pq": 0.0,
+        "topology": 0.3640890138451368
+      },
+      "repair_coord_pages": 329694334,
+      "repair_wall_s": 1051.172998221,
+      "device_reads": 334118961
+    },
+    "G3-final-delete": {
+      "source": "/mnt/pmem3/wz-pq-ssd-update-20261127/measurements/delete-pq-round11-20261130/G3-final-delete-results.json",
+      "sha256": "1bf67aaf9783861ade01ad47638203afdb6d05a4ab865ade6d844046cb5cb9f3",
+      "batches": 10,
+      "nodes": 4851191,
+      "pages": {
+        "coordinates": 239070664,
+        "pq": 0,
+        "topology": 5828383
+      },
+      "pages_per_node": {
+        "coordinates": 49.28081866906498,
+        "pq": 0.0,
+        "topology": 1.201433421194919
+      },
+      "repair_coord_pages": 238871540,
+      "repair_wall_s": 802.651457793,
+      "device_reads": 244138670,
+      "tiers": {
+        "light": {
+          "nodes": 3480220,
+          "node_fraction": 0.7173949654837338,
+          "thread_s": 4328.207201337,
+          "cpu_s": 1571.486032013,
+          "requests": {
+            "topology": 3480220,
+            "coordinates": 160217466,
+            "pq": 0
+          },
+          "coord_pages_per_node": 46.03659136491371,
+          "source_pairs_per_node": 45.03718902827982
+        },
+        "medium": {
+          "nodes": 784434,
+          "node_fraction": 0.16169926106805524,
+          "thread_s": 1271.521583992,
+          "cpu_s": 496.496286363,
+          "requests": {
+            "topology": 784434,
+            "coordinates": 48580511,
+            "pq": 0
+          },
+          "coord_pages_per_node": 61.930654459138694,
+          "source_pairs_per_node": 60.9318094320236
+        },
+        "heavy": {
+          "nodes": 586537,
+          "node_fraction": 0.12090577344821096,
+          "thread_s": 799.274817143,
+          "cpu_s": 289.669087667,
+          "requests": {
+            "topology": 586537,
+            "coordinates": 30073563,
+            "pq": 0
+          },
+          "coord_pages_per_node": 51.27308763130033,
+          "source_pairs_per_node": 50.27389235461701
+        }
+      }
+    }
+  }
+}

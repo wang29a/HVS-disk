@@ -1,0 +1,201 @@
+{
+  "events": [
+    {
+      "id": 10715944,
+      "tag": 10715944,
+      "outgoing": [
+        [
+          1075,
+          0,
+          0
+        ]
+      ],
+      "reverse": [
+        {
+          "target": 1075,
+          "old_degree": 40,
+          "ranked_degree": 1,
+          "final_degree": 40,
+          "repruned": 1,
+          "raw_selected": 0,
+          "final_selected": 0,
+          "capacity_conflict": 1,
+          "already_present": 0,
+          "passes": [
+            {
+              "layer": 40,
+              "width": 0,
+              "candidate": [
+                0,
+                0
+              ],
+              "dominance": [
+                [
+                  4853,
+                  0,
+                  1,
+                  0,
+                  0
+                ]
+              ]
+            }
+          ],
+          "reason": "surviving_interval_below_minimum"
+        }
+      ],
+      "round": 6,
+      "original_ln_row": 2142496,
+      "recycled": true,
+      "all_raw_reprunes_rejected": true,
+      "visible_points_at_trace": 10215942,
+      "nearest": {
+        "x": {
+          "tag": 1075,
+          "original_ln_row": 1075,
+          "x": 0.0,
+          "y": 0.0,
+          "score": 0.0
+        },
+        "y": {
+          "tag": 1075,
+          "original_ln_row": 1075,
+          "x": 0.0,
+          "y": 0.0,
+          "score": 0.0
+        },
+        "balanced": {
+          "tag": 1075,
+          "original_ln_row": 1075,
+          "x": 0.0,
+          "y": 0.0,
+          "score": 0.0
+        }
+      },
+      "exact_matches": 777,
+      "within_1e_6_both": 777,
+      "examples": [
+        {
+          "tag": 1075,
+          "original_ln_row": 1075,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 4853,
+          "original_ln_row": 4853,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 10990,
+          "original_ln_row": 10990,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 23670,
+          "original_ln_row": 23670,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 32813,
+          "original_ln_row": 32813,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 35904,
+          "original_ln_row": 35904,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 36534,
+          "original_ln_row": 36534,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 49709,
+          "original_ln_row": 49709,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 49856,
+          "original_ln_row": 49856,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 61402,
+          "original_ln_row": 61402,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 71166,
+          "original_ln_row": 71166,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 81220,
+          "original_ln_row": 81220,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 83072,
+          "original_ln_row": 83072,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 83657,
+          "original_ln_row": 83657,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 89547,
+          "original_ln_row": 89547,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 102329,
+          "original_ln_row": 102329,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 118856,
+          "original_ln_row": 118856,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 134189,
+          "original_ln_row": 134189,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 135282,
+          "original_ln_row": 135282,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "tag": 137910,
+          "original_ln_row": 137910,
+          "x": 0.0,
+          "y": 0.0
+        }
+      ]
+    }
+  ],
+  "gate": true
+}

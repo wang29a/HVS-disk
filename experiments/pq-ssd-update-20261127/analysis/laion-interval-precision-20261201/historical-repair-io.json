@@ -1,0 +1,20 @@
+{
+  "2M": {
+    "update_iops": 281391.6943240148,
+    "update_range": [
+      280251.9151004357,
+      282199.8133542199
+    ],
+    "batch_count": 10,
+    "repair_coord_logical_pages_per_s": 297603.07251769025
+  },
+  "full": {
+    "update_iops": 257490.1102076862,
+    "update_range": [
+      224280.6263095917,
+      282141.57604392123
+    ],
+    "batch_count": 5,
+    "repair_coord_logical_pages_per_s": 272433.23007097456
+  }
+}

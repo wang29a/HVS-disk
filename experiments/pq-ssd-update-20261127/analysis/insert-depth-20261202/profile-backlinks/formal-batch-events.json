@@ -1,0 +1,45 @@
+{
+  "archive": "/home/wangzheng/node3-pmem-backup-20261201/data/pmem2/wz-pq-update-laion-full-20261201",
+  "batches": [
+    {
+      "source": "G3-final-insert-01.jsonl",
+      "batch": 1,
+      "points": 100000,
+      "backlink_prune_calls": 960649,
+      "backlink_coordinates_read_pages": 30737325,
+      "backlink_coordinates_overlay_reads": 163284
+    },
+    {
+      "source": "G3-final-insert-02.jsonl",
+      "batch": 2,
+      "points": 100000,
+      "backlink_prune_calls": 907526,
+      "backlink_coordinates_read_pages": 29079140,
+      "backlink_coordinates_overlay_reads": 169956
+    },
+    {
+      "source": "G3-final-insert-03.jsonl",
+      "batch": 3,
+      "points": 100000,
+      "backlink_prune_calls": 911235,
+      "backlink_coordinates_read_pages": 29162520,
+      "backlink_coordinates_overlay_reads": 172751
+    },
+    {
+      "source": "G3-final-insert-04.jsonl",
+      "batch": 4,
+      "points": 100000,
+      "backlink_prune_calls": 936414,
+      "backlink_coordinates_read_pages": 29847112,
+      "backlink_coordinates_overlay_reads": 173156
+    },
+    {
+      "source": "G3-final-insert-05.jsonl",
+      "batch": 5,
+      "points": 100000,
+      "backlink_prune_calls": 972207,
+      "backlink_coordinates_read_pages": 30914952,
+      "backlink_coordinates_overlay_reads": 174347
+    }
+  ]
+}

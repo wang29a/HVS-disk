@@ -1,0 +1,44 @@
+{
+  "G1": {
+    "re_prune": 2313408,
+    "full": 846000,
+    "partial": 1467408,
+    "distinct_targets": 1949372,
+    "coordinate_reads": 57991715,
+    "distinct_coordinates": 5046932,
+    "repeat_coordinates": 52944783,
+    "repeat_fraction": 0.9129714994633285,
+    "once_per_point": 50.46932,
+    "search_per_point": 1727.43014,
+    "new_prune_per_point": 99.53188,
+    "backlink_topology_per_point": 4.03647,
+    "raw_per_point": 2410.91564,
+    "estimated_per_point": 1881.46781,
+    "raw_kib_per_point": 12469.25612,
+    "estimated_kib_per_point": 8233.67348
+  },
+  "G3-final": {
+    "re_prune": 961632,
+    "full": 961632,
+    "partial": 0,
+    "distinct_targets": 789125,
+    "coordinate_reads": 30769626,
+    "distinct_coordinates": 4748968,
+    "repeat_coordinates": 26020658,
+    "repeat_fraction": 0.8456605224905887,
+    "once_per_point": 47.48968,
+    "search_per_point": 1721.52562,
+    "new_prune_per_point": 99.50804,
+    "backlink_topology_per_point": 4.05062,
+    "raw_per_point": 2132.78054,
+    "estimated_per_point": 1872.57396,
+    "raw_kib_per_point": 10251.598,
+    "estimated_kib_per_point": 8169.94536
+  },
+  "relative_reduction": {
+    "raw_per_point": 0.11536492417461774,
+    "estimated_per_point": 0.004727080608410761,
+    "raw_kib_per_point": 0.17785007370592043,
+    "estimated_kib_per_point": 0.00773993772704229
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "image_bytes_equal": true,
+  "query_fingerprints_equal": true,
+  "small_trace_coverage": true
+}
